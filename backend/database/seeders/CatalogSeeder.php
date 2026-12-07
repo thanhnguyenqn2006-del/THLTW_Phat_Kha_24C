@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductImage;
 use Illuminate\Database\Seeder;
 
 class CatalogSeeder extends Seeder
@@ -227,13 +228,31 @@ class CatalogSeeder extends Seeder
         ];
 
         foreach ($products as $item) {
-            Product::updateOrCreate(
+            $product = Product::updateOrCreate(
                 ['slug' => $item['slug']],
                 array_merge($item, [
                     'thumbnail' => '/images/products/'.$item['slug'].'-1.jpg',
                     'short_description' => 'Sản phẩm nội thất '.$item['name'],
+                    'description' => 'Mô tả chi tiết cho sản phẩm '.$item['name'].'.',
                     'is_active' => true,
                 ])
+            );
+
+            ProductImage::updateOrCreate(
+                ['product_id' => $product->id, 'sort_order' => 1],
+                [
+                    'image_path' => '/images/products/'.$item['slug'].'-1.jpg',
+                    'alt_text' => $item['name'].' - Góc nhìn 1',
+                    'is_primary' => true,
+                ]
+            );
+            ProductImage::updateOrCreate(
+                ['product_id' => $product->id, 'sort_order' => 2],
+                [
+                    'image_path' => '/images/products/'.$item['slug'].'-2.jpg',
+                    'alt_text' => $item['name'].' - Góc nhìn 2',
+                    'is_primary' => false,
+                ]
             );
         }
     }

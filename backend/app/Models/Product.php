@@ -2,14 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ResolvesIdOrSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
-    use SoftDeletes;
+    use ResolvesIdOrSlug, SoftDeletes;
 
     /** @var list<string> */
     protected $fillable = [
@@ -58,6 +60,12 @@ class Product extends Model
     public function brand(): BelongsTo
     {
         return $this->belongsTo(Brand::class);
+    }
+
+    /** Gallery images belonging to this product. */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class);
     }
 
     /** Filter only active products (is_active = true). */

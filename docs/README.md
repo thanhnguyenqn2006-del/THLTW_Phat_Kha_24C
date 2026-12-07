@@ -5,9 +5,9 @@
 ### Cấu hình API & CSDL
 - Cài `laravel/sanctum` và bật API routing (`routes/api.php`, `bootstrap/app.php`).
 - Lưu file SQL mẫu của nhóm tại `backend/database/thltw_shop.sql` và đồng bộ `CatalogSeeder.php` theo dữ liệu **Nội Thất PhatKha**.
-- Thêm Feature Test `backend/tests/Feature/PublicCatalogApiTest.php` (4 tests, 143 assertions pass).
+- Thêm Feature Test `backend/tests/Feature/PublicCatalogApiTest.php` (5 tests pass).
 
-### 4 API công khai đã làm xong
+### 5 API công khai đã làm xong
 1. **`GET /api/categories`** — `CategoryController@index`
    - Lấy danh sách danh mục gốc đang hiển thị (`is_active = true`, `parent_id = null`), kèm danh mục con đang hiển thị (`children`), sắp xếp theo `sort_order`.
 2. **`GET /api/categories/{slug}`** — `CategoryController@show`
@@ -17,10 +17,11 @@
 4. **`GET /api/products`** — `ProductController@index`
    - Lấy danh sách sản phẩm đang hiển thị (`is_active = true`), eager load `category` & `brand`, có phân trang (`data`, `links`, `meta`).
    - Mặc định **12** sản phẩm/trang (`?page=2`), cho phép người dùng chọn số lượng qua `?per_page=...` (từ `1` đến `100`, ví dụ `?per_page=5`).
+5. **`GET /api/products/{slug}`** — `ProductController@show`
+   - Lấy chi tiết 1 sản phẩm đang hiển thị theo `slug` hoặc `id` (ví dụ `/api/products/sofa-goc-l-vai-ni-bac-au-oslo-2m6` hoặc `/api/products/1`), kèm `description`, `category`, `brand`, và danh sách `images` sắp xếp theo `sort_order`. Trả `404` nếu không tồn tại hoặc đang ẩn.
 
 ## 2. Các API còn lại chưa làm (bàn giao làm tiếp)
 - `GET /api/brands/{id}` / `GET /api/brands/{slug}` (lấy 1 thương hiệu theo id/slug)
-- `GET /api/products/{id}` / `GET /api/products/{slug}` (chi tiết 1 sản phẩm theo id/slug)
 - Các API lọc/tìm kiếm nâng cao, xác thực người dùng, giỏ hàng, đơn hàng.
 
 ## 3. Hướng dẫn chạy lại khi pull nhánh này

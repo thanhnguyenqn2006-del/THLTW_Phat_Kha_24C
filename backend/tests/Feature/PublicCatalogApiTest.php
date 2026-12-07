@@ -125,4 +125,33 @@ class PublicCatalogApiTest extends TestCase
             ->assertJsonPath('meta.per_page', 5)
             ->assertJsonPath('meta.last_page', 3);
     }
+
+    public function test_products_show_returns_product_detail_by_slug_or_id_and_404_when_missing(): void
+    {
+        $slug = 'sofa-goc-l-vai-ni-bac-au-oslo-2m6';
+
+        $this->getJson('/api/products/'.$slug)
+            ->assertOk()
+            ->assertJsonPath('data.slug', $slug)
+            ->assertJsonCount(2, 'data.images')
+            ->assertJsonStructure([
+                'data' => [
+                    'id', 'name', 'slug', 'sku', 'thumbnail', 'short_description',
+                    'description', 'price', 'sale_price', 'stock', 'sold_count',
+                    'is_featured', 'category', 'brand',
+                    'images' => [
+                        '*' => ['id', 'image_path', 'alt_text', 'is_primary', 'sort_order'],
+                    ],
+                ],
+            ]);
+
+        $product = Product::where('slug', 'ban-tra-tron-mat-da-ceramic-chan-sat')->firstOrFail();
+
+        $this->getJson('/api/products/'.$product->id)
+            ->assertOk()
+            ->assertJsonPath('data.slug', 'ban-tra-tron-mat-da-ceramic-chan-sat');
+
+        $this->getJson('/api/products/khong-co-that')->assertNotFound();
+        $this->getJson('/api/products/san-pham-an')->assertNotFound();
+    }
 }

@@ -27,5 +27,23 @@ class ProductController extends Controller
 
         return ProductResource::collection($products);
     }
+
+    /**
+     * GET /api/products/{slug}
+     * Return a single active product by slug (or numeric id) with category, brand, and gallery images.
+     */
+    public function show(string $slug): ProductResource
+    {
+        $product = Product::active()
+            ->with([
+                'category',
+                'brand',
+                'images' => fn ($q) => $q->orderBy('sort_order'),
+            ])
+            ->byIdOrSlug($slug)
+            ->firstOrFail();
+
+        return new ProductResource($product);
+    }
 }
 

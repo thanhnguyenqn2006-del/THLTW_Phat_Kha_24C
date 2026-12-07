@@ -32,13 +32,7 @@ class CategoryController extends Controller
     {
         $category = Category::active()
             ->with(['children' => fn ($q) => $q->active()->orderBy('sort_order')])
-            ->where(function ($query) use ($slug) {
-                if (is_numeric($slug)) {
-                    $query->where('id', (int) $slug)->orWhere('slug', $slug);
-                } else {
-                    $query->where('slug', $slug);
-                }
-            })
+            ->byIdOrSlug($slug)
             ->firstOrFail();
 
         return new CategoryResource($category);

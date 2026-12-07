@@ -21,6 +21,7 @@ class ProductResource extends JsonResource
             'sku'               => $this->sku,
             'thumbnail'         => $this->thumbnail,
             'short_description' => $this->short_description,
+            'description'       => $this->when($request->routeIs('products.show'), $this->description),
             'price'             => $this->price,
             'sale_price'        => $this->sale_price,
             'stock'             => $this->stock,
@@ -28,6 +29,7 @@ class ProductResource extends JsonResource
             'is_featured'       => $this->is_featured,
             'category'          => new CategoryResource($this->whenLoaded('category')),
             'brand'             => new BrandResource($this->whenLoaded('brand')),
+            'images'            => ProductImageResource::collection($this->whenLoaded('images')),
         ];
     }
 }
