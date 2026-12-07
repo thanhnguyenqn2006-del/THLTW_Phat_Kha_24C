@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             CatalogSeeder::class,
             OrderAndPromotionSeeder::class,
             ContentSeeder::class,
+            SystemSeeder::class,
         ]);
     }
 }
