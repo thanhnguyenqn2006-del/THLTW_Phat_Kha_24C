@@ -1,0 +1,170 @@
+{
+  "info": {
+    "name": "THLTW API - Catalog (DangVuThanhPhat)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. GET /api/categories (Danh sách danh mục)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/categories",
+          "host": ["{{base_url}}"],
+          "path": ["api", "categories"]
+        }
+      }
+    },
+    {
+      "name": "2. GET /api/categories/{slug} (Chi tiết danh mục)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/categories/phong-khach",
+          "host": ["{{base_url}}"],
+          "path": ["api", "categories", "phong-khach"]
+        }
+      }
+    },
+    {
+      "name": "2b. GET /api/categories/khong-co-that (Test 404)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/categories/khong-co-that",
+          "host": ["{{base_url}}"],
+          "path": ["api", "categories", "khong-co-that"]
+        }
+      }
+    },
+    {
+      "name": "3. GET /api/brands (Danh sách thương hiệu)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/brands",
+          "host": ["{{base_url}}"],
+          "path": ["api", "brands"]
+        }
+      }
+    },
+    {
+      "name": "4. GET /api/products (Danh sách sản phẩm - trang 1, 12 SP)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/products",
+          "host": ["{{base_url}}"],
+          "path": ["api", "products"]
+        }
+      }
+    },
+    {
+      "name": "4b. GET /api/products?page=2 (Trang 2)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/products?page=2",
+          "host": ["{{base_url}}"],
+          "path": ["api", "products"],
+          "query": [
+            {
+              "key": "page",
+              "value": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "4c. GET /api/products?per_page=5 (Tùy chỉnh số SP/trang)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/products?per_page=5",
+          "host": ["{{base_url}}"],
+          "path": ["api", "products"],
+          "query": [
+            {
+              "key": "per_page",
+              "value": "5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. GET /api/products/{slug} (Chi tiết sản phẩm)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/products/sofa-goc-l-vai-ni-bac-au-oslo-2m6",
+          "host": ["{{base_url}}"],
+          "path": ["api", "products", "sofa-goc-l-vai-ni-bac-au-oslo-2m6"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    }
+  ]
+}

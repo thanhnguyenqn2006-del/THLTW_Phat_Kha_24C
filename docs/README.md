@@ -6,6 +6,7 @@
 - Cài `laravel/sanctum` và bật API routing (`routes/api.php`, `bootstrap/app.php`).
 - Lưu file SQL mẫu của nhóm tại `backend/database/thltw_shop.sql` và đồng bộ `CatalogSeeder.php` theo dữ liệu **Nội Thất PhatKha**.
 - Thêm Feature Test `backend/tests/Feature/PublicCatalogApiTest.php` (5 tests pass).
+- Tạo sẵn Postman Collection tại `docs/THLTW_Catalog_API.postman_collection.json`.
 
 ### 5 API công khai đã làm xong
 1. **`GET /api/categories`** — `CategoryController@index`
@@ -27,4 +28,4 @@
 ## 3. Hướng dẫn chạy lại khi pull nhánh này
 1. Trong `backend/`: chạy `composer install` và tạo `.env` từ `.env.example` (chỉnh `DB_CONNECTION=mysql`, `DB_DATABASE=thltw_shop`, chạy `php artisan key:generate`).
 2. Tạo database `thltw_shop` trong MySQL và import `backend/database/thltw_shop.sql`, sau đó chạy `php artisan migrate` (không chạy `migrate:fresh`).
-3. Chạy `php artisan serve` và test các endpoint với header `Accept: application/json`.
+3. Chạy `php artisan serve` và test các endpoint với header `Accept: application/json` (hoặc import `docs/THLTW_Catalog_API.postman_collection.json` vào Postman).
