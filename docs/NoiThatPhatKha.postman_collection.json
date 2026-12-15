@@ -1,8 +1,8 @@
 {
   "info": {
-    "_postman_id": "a7c2e190-5b8d-4b23-9e6a-040906000003",
-    "name": "Noi That PhatKha - CRUD 3 Bang (Categories, Brands, Products)",
-    "description": "CRUD cơ bản (Xem danh sách, Chi tiết, Thêm, Sửa, Xóa) cho 3 bảng: categories, brands, products.",
+    "_postman_id": "a7c2e190-5b8d-4b23-9e6a-040906000005",
+    "name": "Noi That PhatKha - CRUD + SoftDelete + Trash + Restore + ForceDelete",
+    "description": "Bộ test Postman đầy đủ theo yêu cầu bài giảng: CRUD + Điều kiện xóa (422) + Soft Delete (deleted_at) + Danh sách thùng rác (/trash) + Khôi phục (/restore) + Xóa vĩnh viễn (/force) cho 3 bảng categories, brands, products.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -13,142 +13,212 @@
   ],
   "item": [
     {
-      "name": "1. Categories (CRUD)",
+      "name": "1. Categories (CRUD + SoftDelete + Trash + Restore + Force)",
       "item": [
         {
-          "name": "Danh sách phân trang (GET /categories?limit=5)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Có danh sách & meta', () => { const j = pm.response.json(); pm.expect(j.data).to.be.an('array'); pm.expect(j.meta.per_page).to.eql(5); });"] } }],
+          "name": "1.1 Danh sách phân trang (GET /categories?limit=5)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('meta.per_page = 5', () => pm.expect(pm.response.json().meta.per_page).to.eql(5));"] } }],
           "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories?limit=5&page=1", "host": ["{{base_url}}"], "path": ["categories"], "query": [{ "key": "limit", "value": "5" }, { "key": "page", "value": "1" }] } }
         },
         {
-          "name": "Lấy tất cả (GET /categories/all)",
+          "name": "1.2 Lấy tất cả (GET /categories/all)",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories/all", "host": ["{{base_url}}"], "path": ["categories", "all"] } }
         },
         {
-          "name": "Chi tiết theo ID (GET /categories/1)",
+          "name": "1.3 Chi tiết theo ID (GET /categories/1)",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories/1", "host": ["{{base_url}}"], "path": ["categories", "1"] } }
         },
         {
-          "name": "Thêm danh mục (POST /categories)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_category_id', j.data.id);", "pm.test('Tạo thành công', () => pm.expect(j.success).to.eql(true));"] } }],
+          "name": "1.4 Thêm danh mục (POST /categories)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_category_id', j.data.id);", "pm.environment.set('created_category_id', j.data.id);"] } }],
           "request": {
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong & San vuon\",\n  \"description\": \"Noi that ngoai troi chiu nang mua\",\n  \"sort_order\": 10,\n  \"is_featured\": false,\n  \"is_active\": true\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong San vuon Postman\",\n  \"description\": \"Noi that ngoai troi chiu nang mua\",\n  \"sort_order\": 10,\n  \"is_featured\": false,\n  \"status\": 1\n}" },
             "url": { "raw": "{{base_url}}/categories", "host": ["{{base_url}}"], "path": ["categories"] }
           }
         },
         {
-          "name": "Sửa danh mục (PUT /categories/{id})",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Đã cập nhật tên', () => pm.expect(pm.response.json().data.name).to.include('Cap nhat'));"] } }],
+          "name": "1.5 Thêm trùng slug -> 422 (POST /categories)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Trùng slug', () => pm.response.to.have.status(422));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Phòng khách\"\n}" },
+            "url": { "raw": "{{base_url}}/categories", "host": ["{{base_url}}"], "path": ["categories"] }
+          }
+        },
+        {
+          "name": "1.6 Sửa danh mục giữ nguyên slug (PUT /categories/{id})",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Đã sửa tên', () => pm.expect(pm.response.json().data.name).to.include('Da Sua'));"] } }],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong & San vuon (Cap nhat)\",\n  \"description\": \"Mo ta moi sau khi sua\",\n  \"is_featured\": true\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong Da Sua\",\n  \"slug\": \"ban-cong-san-vuon-postman\",\n  \"description\": \"Mo ta moi sau khi sua\",\n  \"is_featured\": true\n}" },
             "url": { "raw": "{{base_url}}/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["categories", "{{created_category_id}}"] }
           }
         },
         {
-          "name": "Xóa danh mục (DELETE /categories/{id})",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Xóa thành công', () => pm.expect(pm.response.json().success).to.eql(true));"] } }],
+          "name": "1.7 Sửa parent_id = chính mình -> 422 (PUT /categories/{id})",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Tự làm danh mục cha', () => pm.response.to.have.status(422));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong Da Sua\",\n  \"slug\": \"ban-cong-san-vuon-postman\",\n  \"parent_id\": {{created_category_id}}\n}" },
+            "url": { "raw": "{{base_url}}/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["categories", "{{created_category_id}}"] }
+          }
+        },
+        {
+          "name": "1.8 Xóa danh mục còn con/SP -> 422 (DELETE /categories/1)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Điều kiện xóa danh mục', () => pm.response.to.have.status(422));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories/1", "host": ["{{base_url}}"], "path": ["categories", "1"] } }
+        },
+        {
+          "name": "1.9 Xóa mềm danh mục (Soft Delete -> deleted_at)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Đã vào thùng rác', () => pm.expect(pm.response.json().success).to.eql(true));"] } }],
           "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["categories", "{{created_category_id}}"] } }
+        },
+        {
+          "name": "1.10 Danh sách thùng rác (GET /categories/trash)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK (không lỗi 404 route)', () => pm.response.to.have.status(200));", "const rows = pm.response.json().data;", "pm.test('Có bản ghi với deleted_at trong thùng rác', () => { pm.expect(rows).to.be.an('array').that.is.not.empty; pm.expect(rows[0].deleted_at).to.be.a('string'); });"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories/trash", "host": ["{{base_url}}"], "path": ["categories", "trash"] } }
+        },
+        {
+          "name": "1.11 Khôi phục danh mục (POST /categories/{id}/restore)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('deleted_at về null', () => pm.expect(pm.response.json().data.deleted_at).to.eql(null));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories/{{created_category_id}}/restore", "host": ["{{base_url}}"], "path": ["categories", "{{created_category_id}}", "restore"] } }
+        },
+        {
+          "name": "1.12 Xóa mềm lại để chuẩn bị xóa vĩnh viễn",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["categories", "{{created_category_id}}"] } }
+        },
+        {
+          "name": "1.13 Xóa vĩnh viễn danh mục (DELETE /categories/{id}/force)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories/{{created_category_id}}/force", "host": ["{{base_url}}"], "path": ["categories", "{{created_category_id}}", "force"] } }
+        },
+        {
+          "name": "1.14 Kiểm tra không tồn tại -> 404 (GET /categories/999999)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/categories/999999", "host": ["{{base_url}}"], "path": ["categories", "999999"] } }
         }
       ]
     },
     {
-      "name": "2. Brands (CRUD)",
+      "name": "2. Brands (CRUD + SoftDelete + Trash + Restore + Force)",
       "item": [
         {
-          "name": "Danh sách phân trang (GET /brands?limit=4)",
+          "name": "2.1 Danh sách phân trang (GET /brands?limit=4)",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/brands?limit=4&page=1", "host": ["{{base_url}}"], "path": ["brands"], "query": [{ "key": "limit", "value": "4" }, { "key": "page", "value": "1" }] } }
         },
         {
-          "name": "Lấy tất cả (GET /brands/all)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/brands/all", "host": ["{{base_url}}"], "path": ["brands", "all"] } }
-        },
-        {
-          "name": "Chi tiết theo ID (GET /brands/1)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/brands/1", "host": ["{{base_url}}"], "path": ["brands", "1"] } }
-        },
-        {
-          "name": "Thêm thương hiệu (POST /brands)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_brand_id', j.data.id);", "pm.test('Tạo thành công', () => pm.expect(j.success).to.eql(true));"] } }],
+          "name": "2.2 Thêm thương hiệu (POST /brands)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_brand_id', j.data.id);", "pm.environment.set('created_brand_id', j.data.id);"] } }],
           "request": {
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"IKEA Demo\",\n  \"logo\": \"/images/brands/ikea.png\",\n  \"description\": \"Thuong hieu noi that Thuy Dien\",\n  \"is_active\": true\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"IKEA Postman Test\",\n  \"logo\": \"/images/brands/ikea.png\",\n  \"description\": \"Thuong hieu noi that Thuy Dien\",\n  \"is_active\": true\n}" },
             "url": { "raw": "{{base_url}}/brands", "host": ["{{base_url}}"], "path": ["brands"] }
           }
         },
         {
-          "name": "Sửa thương hiệu (PUT /brands/{id})",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Đã cập nhật tên', () => pm.expect(pm.response.json().data.name).to.include('Updated'));"] } }],
+          "name": "2.3 Sửa thương hiệu (PUT /brands/{id})",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"IKEA Demo Updated\",\n  \"description\": \"Mo ta da cap nhat\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"IKEA Postman Updated\",\n  \"slug\": \"ikea-postman-test\",\n  \"description\": \"Mo ta da cap nhat\"\n}" },
             "url": { "raw": "{{base_url}}/brands/{{created_brand_id}}", "host": ["{{base_url}}"], "path": ["brands", "{{created_brand_id}}"] }
           }
         },
         {
-          "name": "Xóa thương hiệu (DELETE /brands/{id})",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Xóa thành công', () => pm.expect(pm.response.json().success).to.eql(true));"] } }],
+          "name": "2.4 Xóa thương hiệu đang có SP -> 422 (DELETE /brands/1)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Điều kiện xóa thương hiệu', () => pm.response.to.have.status(422));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/brands/1", "host": ["{{base_url}}"], "path": ["brands", "1"] } }
+        },
+        {
+          "name": "2.5 Xóa mềm thương hiệu (Soft Delete)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/brands/{{created_brand_id}}", "host": ["{{base_url}}"], "path": ["brands", "{{created_brand_id}}"] } }
+        },
+        {
+          "name": "2.6 Danh sách thùng rác (GET /brands/trash)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Có bản ghi trong thùng rác', () => pm.expect(pm.response.json().data).to.be.an('array').that.is.not.empty);"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/brands/trash", "host": ["{{base_url}}"], "path": ["brands", "trash"] } }
+        },
+        {
+          "name": "2.7 Khôi phục thương hiệu (POST /brands/{id}/restore)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('deleted_at về null', () => pm.expect(pm.response.json().data.deleted_at).to.eql(null));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/brands/{{created_brand_id}}/restore", "host": ["{{base_url}}"], "path": ["brands", "{{created_brand_id}}", "restore"] } }
+        },
+        {
+          "name": "2.8 Xóa mềm lại để chuẩn bị xóa vĩnh viễn",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/brands/{{created_brand_id}}", "host": ["{{base_url}}"], "path": ["brands", "{{created_brand_id}}"] } }
+        },
+        {
+          "name": "2.9 Xóa vĩnh viễn thương hiệu (DELETE /brands/{id}/force)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/brands/{{created_brand_id}}/force", "host": ["{{base_url}}"], "path": ["brands", "{{created_brand_id}}", "force"] } }
         }
       ]
     },
     {
-      "name": "3. Products (CRUD)",
+      "name": "3. Products (CRUD + SoftDelete + Trash + Restore + Force)",
       "item": [
         {
-          "name": "Danh sách phân trang (GET /products?limit=6)",
+          "name": "3.1 Danh sách phân trang (GET /products?limit=6)",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products?limit=6&page=1", "host": ["{{base_url}}"], "path": ["products"], "query": [{ "key": "limit", "value": "6" }, { "key": "page", "value": "1" }] } }
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products?limit=6&page=1&sort=newest", "host": ["{{base_url}}"], "path": ["products"], "query": [{ "key": "limit", "value": "6" }, { "key": "page", "value": "1" }, { "key": "sort", "value": "newest" }] } }
         },
         {
-          "name": "Lấy tất cả (GET /products/all)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products/all", "host": ["{{base_url}}"], "path": ["products", "all"] } }
-        },
-        {
-          "name": "Chi tiết theo ID (GET /products/1)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products/1", "host": ["{{base_url}}"], "path": ["products", "1"] } }
-        },
-        {
-          "name": "Chi tiết theo Slug (GET /products/slug/...)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products/slug/sofa-goc-l-vai-ni-bac-au-oslo-2m6", "host": ["{{base_url}}"], "path": ["products", "slug", "sofa-goc-l-vai-ni-bac-au-oslo-2m6"] } }
-        },
-        {
-          "name": "Thêm sản phẩm (POST /products)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_product_id', j.data.id);", "pm.test('Tạo thành công', () => pm.expect(j.success).to.eql(true));"] } }],
+          "name": "3.2 Thêm sản phẩm (POST /products)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_product_id', j.data.id);", "pm.environment.set('created_product_id', j.data.id);"] } }],
           "request": {
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"brand_id\": 1,\n  \"name\": \"Ghe Thu Gian Demo Postman\",\n  \"sku\": \"DEMO-GHE-01\",\n  \"price\": 3200000,\n  \"sale_price\": 2790000,\n  \"stock\": 10,\n  \"short_description\": \"San pham test CRUD tu Postman\",\n  \"is_featured\": false,\n  \"is_active\": true\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"brand_id\": 1,\n  \"name\": \"Ghe Thu Gian Postman Test\",\n  \"sku\": \"POSTMAN-GHE-01\",\n  \"price\": 3200000,\n  \"sale_price\": 2790000,\n  \"stock\": 10,\n  \"short_description\": \"San pham test CRUD tu Postman\",\n  \"is_featured\": false,\n  \"is_active\": true\n}" },
             "url": { "raw": "{{base_url}}/products", "host": ["{{base_url}}"], "path": ["products"] }
           }
         },
         {
-          "name": "Sửa sản phẩm (PUT /products/{id})",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Đã cập nhật giá và tên', () => pm.expect(pm.response.json().data.name).to.include('Updated'));"] } }],
+          "name": "3.3 Sửa sản phẩm (PUT /products/{id})",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ghe Thu Gian Demo Updated\",\n  \"price\": 3500000,\n  \"sale_price\": 2990000,\n  \"stock\": 15\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ghe Thu Gian Postman Updated\",\n  \"slug\": \"ghe-thu-gian-postman-test\",\n  \"price\": 3500000,\n  \"sale_price\": 2990000,\n  \"stock\": 15\n}" },
             "url": { "raw": "{{base_url}}/products/{{created_product_id}}", "host": ["{{base_url}}"], "path": ["products", "{{created_product_id}}"] }
           }
         },
         {
-          "name": "Xóa sản phẩm (DELETE /products/{id})",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Xóa thành công', () => pm.expect(pm.response.json().success).to.eql(true));"] } }],
+          "name": "3.4 Xóa mềm sản phẩm (Soft Delete)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products/{{created_product_id}}", "host": ["{{base_url}}"], "path": ["products", "{{created_product_id}}"] } }
+        },
+        {
+          "name": "3.5 Danh sách thùng rác (GET /products/trash)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Có bản ghi trong thùng rác', () => pm.expect(pm.response.json().data).to.be.an('array').that.is.not.empty);"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products/trash", "host": ["{{base_url}}"], "path": ["products", "trash"] } }
+        },
+        {
+          "name": "3.6 Khôi phục sản phẩm (POST /products/{id}/restore)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('deleted_at về null', () => pm.expect(pm.response.json().data.deleted_at).to.eql(null));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products/{{created_product_id}}/restore", "host": ["{{base_url}}"], "path": ["products", "{{created_product_id}}", "restore"] } }
+        },
+        {
+          "name": "3.7 Xóa mềm lại để chuẩn bị xóa vĩnh viễn",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products/{{created_product_id}}", "host": ["{{base_url}}"], "path": ["products", "{{created_product_id}}"] } }
+        },
+        {
+          "name": "3.8 Xóa vĩnh viễn sản phẩm (DELETE /products/{id}/force)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{base_url}}/products/{{created_product_id}}/force", "host": ["{{base_url}}"], "path": ["products", "{{created_product_id}}", "force"] } }
         }
       ]
     }

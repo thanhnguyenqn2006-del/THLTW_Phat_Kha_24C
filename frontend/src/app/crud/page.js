@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { apiFetch, formatCurrency } from "@/lib/api";
+import { apiFetch, formatCurrency, formatDate } from "@/lib/api";
 
 const TABS = [
   { key: "categories", label: "1. Danh mục (Categories)", endpoint: "/categories" },
@@ -12,6 +12,7 @@ const TABS = [
 
 export default function BasicCrudPage() {
   const [activeTab, setActiveTab] = useState("categories");
+  const [viewMode, setViewMode] = useState("active");
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [categoriesAll, setCategoriesAll] = useState([]);
@@ -159,16 +160,21 @@ export default function BasicCrudPage() {
     const q = new URLSearchParams({
       page: String(page),
       per_page: "8",
-      all_status: "1",
     });
+    if (viewMode === "active") q.set("all_status", "1");
     if (keyword.trim()) q.set("keyword", keyword.trim());
     return q.toString();
-  }, [page, keyword]);
+  }, [page, keyword, viewMode]);
+
+  const listEndpoint = useMemo(
+    () => (viewMode === "trash" ? `${currentTab.endpoint}/trash` : currentTab.endpoint),
+    [currentTab.endpoint, viewMode]
+  );
 
   const reloadRows = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiFetch(`${currentTab.endpoint}?${buildQuery()}`);
+      const res = await apiFetch(`${listEndpoint}?${buildQuery()}`);
       setRows(res.data || []);
       setMeta(res.meta || { current_page: 1, last_page: 1, total: 0 });
     } catch (err) {
@@ -176,11 +182,11 @@ export default function BasicCrudPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentTab.endpoint, buildQuery, showNotice]);
+  }, [listEndpoint, buildQuery, showNotice]);
 
   useEffect(() => {
     let active = true;
-    apiFetch(`${currentTab.endpoint}?${buildQuery()}`)
+    apiFetch(`${listEndpoint}?${buildQuery()}`)
       .then((res) => {
         if (!active) return;
         setRows(res.data || []);
@@ -195,7 +201,7 @@ export default function BasicCrudPage() {
     return () => {
       active = false;
     };
-  }, [currentTab.endpoint, buildQuery, showNotice]);
+  }, [listEndpoint, buildQuery, showNotice]);
 
   const initForm = (item = null) => {
     const fields = fieldsByTab[activeTab];
@@ -243,10 +249,33 @@ export default function BasicCrudPage() {
   };
 
   const handleDelete = async (row) => {
-    if (!window.confirm(`Xác nhận xóa #${row.id} (${row.name})?`)) return;
+    if (!window.confirm(`Chuyển #${row.id} (${row.name}) vào thùng rác (xóa mềm)?`)) return;
     try {
-      await apiFetch(`${currentTab.endpoint}/${row.id}`, { method: "DELETE" });
-      showNotice(`Đã xóa #${row.id}`);
+      const res = await apiFetch(`${currentTab.endpoint}/${row.id}`, { method: "DELETE" });
+      showNotice(res.message || `Đã xóa mềm #${row.id}`);
+      loadLookups();
+      await reloadRows();
+    } catch (err) {
+      showNotice(err.message, "error");
+    }
+  };
+
+  const handleRestore = async (row) => {
+    try {
+      const res = await apiFetch(`${currentTab.endpoint}/${row.id}/restore`, { method: "POST" });
+      showNotice(res.message || `Đã khôi phục #${row.id}`);
+      loadLookups();
+      await reloadRows();
+    } catch (err) {
+      showNotice(err.message, "error");
+    }
+  };
+
+  const handleForceDelete = async (row) => {
+    if (!window.confirm(`XÓA VĨNH VIỄN #${row.id} (${row.name}) khỏi cơ sở dữ liệu? Không thể hoàn tác!`)) return;
+    try {
+      const res = await apiFetch(`${currentTab.endpoint}/${row.id}/force`, { method: "DELETE" });
+      showNotice(res.message || `Đã xóa vĩnh viễn #${row.id}`);
       loadLookups();
       await reloadRows();
     } catch (err) {
@@ -255,7 +284,9 @@ export default function BasicCrudPage() {
   };
 
   const fields = fieldsByTab[activeTab];
-  const columns = columnsByTab[activeTab];
+  const columns = viewMode === "trash"
+    ? [...columnsByTab[activeTab], { key: "deleted_at", label: "Ngày xóa", render: (r) => formatDate(r.deleted_at) }]
+    : columnsByTab[activeTab];
 
   return (
     <div className="container section" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -263,21 +294,35 @@ export default function BasicCrudPage() {
         <div>
           <h1 style={{ fontSize: 26, fontWeight: 700 }}>Quản lý CRUD 3 bảng cơ bản</h1>
           <p style={{ color: "var(--muted)", fontSize: 14 }}>
-            Categories · Brands · Products — kết nối trực tiếp Laravel API (`http://127.0.0.1:8088/api`)
+            Categories · Brands · Products — Soft Delete, Thùng rác, Khôi phục &amp; Xóa vĩnh viễn
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Link href="/products" className="btn btn-outline btn-sm">Xem danh sách SP</Link>
           <button
             type="button"
-            className="btn btn-primary btn-sm"
+            className={`btn btn-sm ${viewMode === "trash" ? "btn-primary" : "btn-outline"}`}
             onClick={() => {
-              setEditing("new");
-              initForm(null);
+              setViewMode((m) => (m === "active" ? "trash" : "active"));
+              setEditing(null);
+              setPage(1);
+              setLoading(true);
             }}
           >
-            + Thêm mới
+            {viewMode === "trash" ? "← Danh sách chính" : "Thùng rác (đã xóa)"}
           </button>
+          {viewMode === "active" && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setEditing("new");
+                initForm(null);
+              }}
+            >
+              + Thêm mới
+            </button>
+          )}
         </div>
       </div>
 
@@ -409,19 +454,32 @@ export default function BasicCrudPage() {
                     return <td key={c.key}>{c.currency ? formatCurrency(val) : val}</td>;
                   })}
                   <td style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      onClick={() => {
-                        setEditing(row);
-                        initForm(row);
-                      }}
-                    >
-                      Sửa
-                    </button>
-                    <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(row)}>
-                      Xóa
-                    </button>
+                    {viewMode === "trash" ? (
+                      <>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => handleRestore(row)}>
+                          Khôi phục
+                        </button>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => handleForceDelete(row)}>
+                          Xóa vĩnh viễn
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => {
+                            setEditing(row);
+                            initForm(row);
+                          }}
+                        >
+                          Sửa
+                        </button>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(row)}>
+                          Xóa
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
