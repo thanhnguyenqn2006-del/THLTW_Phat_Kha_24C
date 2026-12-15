@@ -69,10 +69,10 @@ class Product extends Model
     }
 
     /**
-     * Gallery images for this product.
+     * Variants for this product.
      */
-    public function images(): HasMany
+    public function variants(): HasMany
     {
-        return $this->hasMany(ProductImage::class)->orderBy('sort_order');
+        return $this->hasMany(ProductVariant::class)->orderByDesc('is_default')->orderBy('id');
     }
 }

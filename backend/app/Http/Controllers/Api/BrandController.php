@@ -2,61 +2,141 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\BrandRequest;
+use App\Http\Resources\BrandResource;
 use App\Models\Brand;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Str;
 
-class BrandController extends ApiController
+class BrandController extends Controller
 {
     /**
      * Get all active brands without pagination.
      */
-    public function all(Request $request): JsonResponse
+    public function all(Request $request): AnonymousResourceCollection
     {
-        $brands = $this->buildQuery($request)->get();
-
-        return $this->successResponse($brands, 'Lấy tất cả thương hiệu thành công');
+        return BrandResource::collection($this->activeQuery($request)->get())
+            ->additional(['success' => true]);
     }
 
     /**
-     * Get paginated brands with configurable `per_page` or `limit`.
+     * Display a paginated listing of active brands.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $perPage = $this->resolvePerPage($request);
-        $brands = $this->buildQuery($request)->paginate($perPage);
+        $perPage = max(1, min(100, (int) $request->query('per_page', $request->query('limit', 12))));
+        $brands = $this->activeQuery($request)
+            ->paginate($perPage)
+            ->appends($request->query());
 
-        return $this->paginatedResponse($brands, 'Lấy danh sách thương hiệu phân trang thành công');
+        return BrandResource::collection($brands)
+            ->additional(['success' => true]);
     }
 
     /**
-     * Get a single brand by ID or slug.
+     * Store a newly created brand.
      */
-    public function show(string $idOrSlug): JsonResponse
+    public function store(BrandRequest $request): JsonResponse
     {
-        $query = Brand::query()
-            ->active()
-            ->withCount(['products' => fn ($q) => $q->active()]);
+        $data = $request->validated();
+        $data['is_active'] = $data['is_active'] ?? true;
 
-        $brand = $this->findByIdOrSlug($query, $idOrSlug);
+        $brand = Brand::create($data);
+
+        return (new BrandResource($brand))
+            ->additional(['success' => true, 'message' => 'Tạo thương hiệu thành công'])
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    /**
+     * Display the specified brand by ID or slug.
+     */
+    public function show(string $idOrSlug): BrandResource|JsonResponse
+    {
+        $query = $this->detailQuery();
+        $brand = ctype_digit($idOrSlug)
+            ? $query->where('id', (int) $idOrSlug)->first()
+            : $query->where('slug', $idOrSlug)->first();
 
         if ($brand === null) {
-            return $this->errorResponse('Không tìm thấy thương hiệu', 404);
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu.'], 404);
         }
 
-        return $this->successResponse($brand, 'Lấy chi tiết thương hiệu thành công');
+        return (new BrandResource($brand))
+            ->additional(['success' => true]);
     }
 
     /**
-     * Build shared brand filter and sort query.
+     * Display the specified active brand by slug.
      */
-    private function buildQuery(Request $request): Builder
+    public function showBySlug(string $slug): BrandResource|JsonResponse
+    {
+        $brand = $this->detailQuery()->where('slug', $slug)->first();
+
+        if ($brand === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu.'], 404);
+        }
+
+        return (new BrandResource($brand))
+            ->additional(['success' => true]);
+    }
+
+    /**
+     * Update the specified brand.
+     */
+    public function update(BrandRequest $request, int $id): BrandResource|JsonResponse
+    {
+        $brand = Brand::find($id);
+        if ($brand === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu.'], 404);
+        }
+
+        $brand->update($request->validated());
+
+        return (new BrandResource($brand->fresh()))
+            ->additional(['success' => true, 'message' => 'Cập nhật thương hiệu thành công']);
+    }
+
+    /**
+     * Remove the specified brand.
+     */
+    public function destroy(int $id): JsonResponse
+    {
+        $brand = Brand::withCount('products')->find($id);
+        if ($brand === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu.'], 404);
+        }
+
+        if ($brand->products_count > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không thể xóa thương hiệu đang có sản phẩm liên kết.',
+            ], 422);
+        }
+
+        $brand->delete();
+
+        return response()->json(['success' => true, 'message' => 'Đã xóa thương hiệu thành công']);
+    }
+
+    private function activeQuery(Request $request): Builder
     {
         $query = Brand::query()
-            ->active()
+            ->when(!$request->boolean('all_status'), fn (Builder $q) => $q->active())
             ->withCount(['products' => fn ($q) => $q->active()])
             ->orderBy('name');
+
+        if ($request->has('is_active') && $request->query('is_active') !== '') {
+            $isActive = filter_var($request->query('is_active'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($isActive !== null) {
+                $query->where('is_active', $isActive);
+            }
+        }
 
         if ($keyword = trim((string) $request->query('keyword', $request->query('search', '')))) {
             $query->where(function (Builder $q) use ($keyword) {
@@ -66,5 +146,12 @@ class BrandController extends ApiController
         }
 
         return $query;
+    }
+
+    private function detailQuery(): Builder
+    {
+        return Brand::query()
+            ->active()
+            ->withCount(['products' => fn ($q) => $q->active()]);
     }
 }

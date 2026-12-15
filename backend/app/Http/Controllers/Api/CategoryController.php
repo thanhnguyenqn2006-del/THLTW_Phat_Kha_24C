@@ -2,69 +2,140 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CategoryRequest;
+use App\Http\Resources\CategoryResource;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Str;
 
-class CategoryController extends ApiController
+class CategoryController extends Controller
 {
     /**
      * Get all active categories without pagination.
      */
-    public function all(Request $request): JsonResponse
+    public function all(Request $request): AnonymousResourceCollection
     {
-        $query = $this->buildQuery($request);
+        $query = $this->activeQuery($request);
 
         if ($request->boolean('only_parents')) {
             $query->whereNull('parent_id');
         }
 
-        $categories = $query->get();
-
-        return $this->successResponse($categories, 'Lấy tất cả danh mục thành công');
+        return CategoryResource::collection($query->get())
+            ->additional(['success' => true]);
     }
 
     /**
-     * Get paginated categories with configurable `per_page` or `limit`.
+     * Display a paginated listing of active categories.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $perPage = $this->resolvePerPage($request);
-        $categories = $this->buildQuery($request)->paginate($perPage);
+        $perPage = max(1, min(100, (int) $request->query('per_page', $request->query('limit', 12))));
+        $categories = $this->activeQuery($request)
+            ->paginate($perPage)
+            ->appends($request->query());
 
-        return $this->paginatedResponse($categories, 'Lấy danh sách danh mục phân trang thành công');
+        return CategoryResource::collection($categories)
+            ->additional(['success' => true]);
     }
 
     /**
-     * Get a single category by ID or slug.
+     * Store a newly created category.
      */
-    public function show(string $idOrSlug): JsonResponse
+    public function store(CategoryRequest $request): JsonResponse
     {
-        $query = Category::query()
-            ->active()
-            ->with([
-                'parent:id,name,slug',
-                'children' => fn ($q) => $q->active()->withCount(['products' => fn ($pq) => $pq->active()]),
-            ])
-            ->withCount(['products' => fn ($q) => $q->active()]);
+        $data = $request->validated();
+        $data['sort_order'] = $data['sort_order'] ?? 0;
+        $data['is_featured'] = $data['is_featured'] ?? false;
+        $data['is_active'] = $data['is_active'] ?? true;
 
-        $category = $this->findByIdOrSlug($query, $idOrSlug);
+        $category = Category::create($data);
+
+        return (new CategoryResource($category))
+            ->additional(['success' => true, 'message' => 'Tạo danh mục thành công'])
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    /**
+     * Display the specified category by ID or slug.
+     */
+    public function show(string $idOrSlug): CategoryResource|JsonResponse
+    {
+        $query = $this->detailQuery();
+        $category = ctype_digit($idOrSlug)
+            ? $query->where('id', (int) $idOrSlug)->first()
+            : $query->where('slug', $idOrSlug)->first();
 
         if ($category === null) {
-            return $this->errorResponse('Không tìm thấy danh mục', 404);
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục.'], 404);
         }
 
-        return $this->successResponse($category, 'Lấy chi tiết danh mục thành công');
+        return (new CategoryResource($category))
+            ->additional(['success' => true]);
     }
 
     /**
-     * Build shared category filter and relation query.
+     * Display the specified active category by slug.
      */
-    private function buildQuery(Request $request): Builder
+    public function showBySlug(string $slug): CategoryResource|JsonResponse
+    {
+        $category = $this->detailQuery()->where('slug', $slug)->first();
+
+        if ($category === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục.'], 404);
+        }
+
+        return (new CategoryResource($category))
+            ->additional(['success' => true]);
+    }
+
+    /**
+     * Update the specified category.
+     */
+    public function update(CategoryRequest $request, int $id): CategoryResource|JsonResponse
+    {
+        $category = Category::find($id);
+        if ($category === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục.'], 404);
+        }
+
+        $category->update($request->validated());
+
+        return (new CategoryResource($category->fresh()))
+            ->additional(['success' => true, 'message' => 'Cập nhật danh mục thành công']);
+    }
+
+    /**
+     * Remove the specified category.
+     */
+    public function destroy(int $id): JsonResponse
+    {
+        $category = Category::withCount(['children', 'products'])->find($id);
+        if ($category === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục.'], 404);
+        }
+
+        if ($category->children_count > 0 || $category->products_count > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không thể xóa danh mục đang có danh mục con hoặc sản phẩm.',
+            ], 422);
+        }
+
+        $category->delete();
+
+        return response()->json(['success' => true, 'message' => 'Đã xóa danh mục thành công']);
+    }
+
+    private function activeQuery(Request $request): Builder
     {
         $query = Category::query()
-            ->active()
+            ->when(!$request->boolean('all_status'), fn (Builder $q) => $q->active())
             ->with([
                 'parent:id,name,slug',
                 'children' => fn ($q) => $q->active(),
@@ -72,6 +143,13 @@ class CategoryController extends ApiController
             ->withCount(['products' => fn ($q) => $q->active()])
             ->orderBy('sort_order')
             ->orderBy('id');
+
+        if ($request->has('is_active') && $request->query('is_active') !== '') {
+            $isActive = filter_var($request->query('is_active'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($isActive !== null) {
+                $query->where('is_active', $isActive);
+            }
+        }
 
         if ($keyword = trim((string) $request->query('keyword', $request->query('search', '')))) {
             $query->where(function (Builder $q) use ($keyword) {
@@ -96,5 +174,16 @@ class CategoryController extends ApiController
         }
 
         return $query;
+    }
+
+    private function detailQuery(): Builder
+    {
+        return Category::query()
+            ->active()
+            ->with([
+                'parent:id,name,slug',
+                'children' => fn ($q) => $q->active()->withCount(['products' => fn ($pq) => $pq->active()]),
+            ])
+            ->withCount(['products' => fn ($q) => $q->active()]);
     }
 }

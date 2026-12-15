@@ -2,74 +2,183 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\ProductRequest;
+use App\Http\Resources\ProductResource;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
-class ProductController extends ApiController
+class ProductController extends Controller
 {
     /**
      * Get all active products without pagination.
      */
-    public function all(Request $request): JsonResponse
+    public function all(Request $request): AnonymousResourceCollection
     {
-        $products = $this->buildQuery($request)->get();
-
-        return $this->successResponse($products, 'Lấy tất cả sản phẩm thành công');
+        return ProductResource::collection($this->activeQuery($request)->get())
+            ->additional(['success' => true]);
     }
 
     /**
-     * Get paginated products with user-specified `per_page` or `limit`.
+     * Display a paginated listing of active products.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $perPage = $this->resolvePerPage($request);
-        $products = $this->buildQuery($request)->paginate($perPage);
+        $perPage = max(1, min(100, (int) $request->query('per_page', $request->query('limit', 12))));
 
-        return $this->paginatedResponse($products, 'Lấy danh sách sản phẩm phân trang thành công');
+        $products = $this->activeQuery($request)
+            ->paginate($perPage)
+            ->appends($request->query());
+
+        return ProductResource::collection($products)
+            ->additional(['success' => true]);
     }
 
     /**
-     * Get a single product by ID or slug, including gallery images and related products.
+     * Store a newly created product with optional variants.
      */
-    public function show(string $idOrSlug): JsonResponse
+    public function store(ProductRequest $request): JsonResponse
     {
-        $query = Product::query()
-            ->active()
-            ->with(['category:id,name,slug,parent_id', 'brand:id,name,slug,logo', 'images']);
+        $data = $request->validated();
+        $variants = $data['variants'] ?? [];
+        unset($data['variants']);
 
-        $product = $this->findByIdOrSlug($query, $idOrSlug);
+        $data['stock'] = $data['stock'] ?? 0;
+        $data['sold_count'] = $data['sold_count'] ?? 0;
+        $data['is_featured'] = $data['is_featured'] ?? false;
+        $data['is_active'] = $data['is_active'] ?? true;
+
+        $product = DB::transaction(function () use ($data, $variants) {
+            $product = Product::create($data);
+
+            foreach ($variants as $variant) {
+                $product->variants()->create($variant);
+            }
+
+            return $product->load(['category', 'brand', 'variants']);
+        });
+
+        return (new ProductResource($product))
+            ->additional(['success' => true, 'message' => 'Tạo sản phẩm thành công'])
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    /**
+     * Display the specified active product by ID or slug.
+     */
+    public function show(string $idOrSlug): ProductResource|JsonResponse
+    {
+        $query = $this->detailQuery();
+        $product = ctype_digit($idOrSlug)
+            ? $query->where('id', (int) $idOrSlug)->first()
+            : $query->where('slug', $idOrSlug)->first();
 
         if ($product === null) {
-            return $this->errorResponse('Không tìm thấy sản phẩm', 404);
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm.'], 404);
         }
 
-        $relatedProducts = Product::query()
-            ->active()
-            ->with(['category:id,name,slug', 'brand:id,name,slug'])
-            ->where('category_id', $product->category_id)
-            ->where('id', '!=', $product->id)
-            ->orderByDesc('sold_count')
-            ->limit(4)
-            ->get();
+        $related = ProductResource::collection(
+            Product::query()
+                ->active()
+                ->with(['category', 'brand'])
+                ->where('category_id', $product->category_id)
+                ->where('id', '!=', $product->id)
+                ->orderByDesc('sold_count')
+                ->limit(4)
+                ->get()
+        );
 
-        $payload = $product->toArray();
-        $payload['related_products'] = $relatedProducts;
-
-        return $this->successResponse($payload, 'Lấy chi tiết sản phẩm thành công');
+        return (new ProductResource($product))
+            ->additional([
+                'success' => true,
+                'related_products' => $related,
+            ]);
     }
 
     /**
-     * Build shared product filter, keyword search, price range, and sort query.
+     * Display the specified active product by slug.
      */
-    private function buildQuery(Request $request): Builder
+    public function showBySlug(string $slug): ProductResource|JsonResponse
+    {
+        $product = $this->detailQuery()->where('slug', $slug)->first();
+
+        if ($product === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm.'], 404);
+        }
+
+        return (new ProductResource($product))
+            ->additional(['success' => true]);
+    }
+
+    /**
+     * Update the specified product.
+     */
+    public function update(ProductRequest $request, int $id): ProductResource|JsonResponse
+    {
+        $product = Product::find($id);
+        if ($product === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm.'], 404);
+        }
+
+        $data = $request->validated();
+        unset($data['variants']);
+
+        $product->update($data);
+
+        return (new ProductResource($product->fresh()->load(['category', 'brand', 'variants'])))
+            ->additional(['success' => true, 'message' => 'Cập nhật sản phẩm thành công']);
+    }
+
+    /**
+     * Remove the specified product permanently.
+     */
+    public function destroy(int $id): JsonResponse
+    {
+        $product = Product::find($id);
+        if ($product === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm.'], 404);
+        }
+
+        $product->forceDelete();
+
+        return response()->json(['success' => true, 'message' => 'Đã xóa sản phẩm thành công']);
+    }
+
+    private function detailQuery(): Builder
+    {
+        return Product::query()
+            ->active()
+            ->with([
+                'category',
+                'brand',
+                'variants' => fn ($q) => $q->active(),
+            ]);
+    }
+
+    private function activeQuery(Request $request): Builder
     {
         $query = Product::query()
-            ->active()
-            ->with(['category:id,name,slug,parent_id', 'brand:id,name,slug,logo', 'images']);
+            ->when(!$request->boolean('all_status'), fn (Builder $q) => $q->active())
+            ->with([
+                'category',
+                'brand',
+                'variants' => fn ($q) => $q->active(),
+            ]);
+
+        if ($request->has('is_active') && $request->query('is_active') !== '') {
+            $isActive = filter_var($request->query('is_active'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($isActive !== null) {
+                $query->where('is_active', $isActive);
+            }
+        }
 
         $this->applyCategoryFilter($query, $request);
         $this->applyBrandFilter($query, $request);
@@ -84,13 +193,11 @@ class ProductController extends ApiController
         }
 
         if ($request->filled('min_price') && is_numeric($request->query('min_price'))) {
-            $minPrice = (float) $request->query('min_price');
-            $query->whereRaw('COALESCE(sale_price, price) >= ?', [$minPrice]);
+            $query->whereRaw('COALESCE(sale_price, price) >= ?', [(float) $request->query('min_price')]);
         }
 
         if ($request->filled('max_price') && is_numeric($request->query('max_price'))) {
-            $maxPrice = (float) $request->query('max_price');
-            $query->whereRaw('COALESCE(sale_price, price) <= ?', [$maxPrice]);
+            $query->whereRaw('COALESCE(sale_price, price) <= ?', [(float) $request->query('max_price')]);
         }
 
         if ($request->has('featured') || $request->has('is_featured')) {
@@ -108,14 +215,18 @@ class ProductController extends ApiController
             $query->where('stock', '>', 0);
         }
 
-        $this->applySort($query, (string) $request->query('sort', 'newest'));
+        $sort = (string) $request->query('sort', 'newest');
+        match ($sort) {
+            'price_asc' => $query->orderByRaw('COALESCE(sale_price, price) ASC'),
+            'price_desc' => $query->orderByRaw('COALESCE(sale_price, price) DESC'),
+            'bestseller' => $query->orderByDesc('sold_count')->orderByDesc('id'),
+            'oldest' => $query->orderBy('id'),
+            default => $query->orderByDesc('id'),
+        };
 
         return $query;
     }
 
-    /**
-     * Filter products by category ID or slug, including child categories when a parent is selected.
-     */
     private function applyCategoryFilter(Builder $query, Request $request): void
     {
         $categoryParam = $request->query('category_id', $request->query('category'));
@@ -123,7 +234,11 @@ class ProductController extends ApiController
             return;
         }
 
-        $category = $this->findByIdOrSlug(Category::query()->active()->with('children:id,parent_id'), (string) $categoryParam);
+        $categoryQuery = Category::query()->active()->with('children:id,parent_id');
+        $category = ctype_digit((string) $categoryParam)
+            ? $categoryQuery->where('id', (int) $categoryParam)->first()
+            : $categoryQuery->where('slug', (string) $categoryParam)->first();
+
         if ($category === null) {
             $query->whereRaw('1 = 0');
             return;
@@ -133,9 +248,6 @@ class ProductController extends ApiController
         $query->whereIn('category_id', $categoryIds);
     }
 
-    /**
-     * Filter products by brand ID or slug.
-     */
     private function applyBrandFilter(Builder $query, Request $request): void
     {
         $brandParam = $request->query('brand_id', $request->query('brand'));
@@ -143,26 +255,16 @@ class ProductController extends ApiController
             return;
         }
 
-        $brand = $this->findByIdOrSlug(Brand::query()->active(), (string) $brandParam);
+        $brandQuery = Brand::query()->active();
+        $brand = ctype_digit((string) $brandParam)
+            ? $brandQuery->where('id', (int) $brandParam)->first()
+            : $brandQuery->where('slug', (string) $brandParam)->first();
+
         if ($brand === null) {
             $query->whereRaw('1 = 0');
             return;
         }
 
         $query->where('brand_id', $brand->id);
-    }
-
-    /**
-     * Apply sorting option (`price_asc`, `price_desc`, `bestseller`, `oldest`, `newest`).
-     */
-    private function applySort(Builder $query, string $sort): void
-    {
-        match ($sort) {
-            'price_asc' => $query->orderByRaw('COALESCE(sale_price, price) ASC'),
-            'price_desc' => $query->orderByRaw('COALESCE(sale_price, price) DESC'),
-            'bestseller' => $query->orderByDesc('sold_count')->orderByDesc('id'),
-            'oldest' => $query->orderBy('id'),
-            default => $query->orderByDesc('id'),
-        };
     }
 }
