@@ -4,6 +4,8 @@
 .env.backup
 .env.production
 /node_modules
+/.postman
+/postman
 
 # === Backend (Laravel) ===
 .phpactor.json
