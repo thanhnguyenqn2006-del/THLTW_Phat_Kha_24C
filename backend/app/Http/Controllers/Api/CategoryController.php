@@ -111,7 +111,7 @@ class CategoryController extends Controller
     }
 
     /**
-     * Remove the specified category.
+     * Soft delete the specified category (only when it has no child categories or products).
      */
     public function destroy(int $id): JsonResponse
     {
@@ -129,7 +129,67 @@ class CategoryController extends Controller
 
         $category->delete();
 
-        return response()->json(['success' => true, 'message' => 'Đã xóa danh mục thành công']);
+        return response()->json(['success' => true, 'message' => 'Đã chuyển danh mục vào thùng rác (xóa mềm).']);
+    }
+
+    /**
+     * List soft-deleted categories (trash).
+     */
+    public function trash(Request $request): AnonymousResourceCollection
+    {
+        $perPage = max(1, min(100, (int) $request->query('per_page', $request->query('limit', 12))));
+        $query = Category::onlyTrashed()
+            ->with('parent:id,name,slug')
+            ->withCount('products')
+            ->orderByDesc('deleted_at');
+
+        if ($keyword = trim((string) $request->query('keyword', $request->query('search', '')))) {
+            $query->where(function (Builder $q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('description', 'like', "%{$keyword}%");
+            });
+        }
+
+        return CategoryResource::collection($query->paginate($perPage)->appends($request->query()))
+            ->additional(['success' => true]);
+    }
+
+    /**
+     * Restore a soft-deleted category from trash.
+     */
+    public function restore(int $id): CategoryResource|JsonResponse
+    {
+        $category = Category::onlyTrashed()->find($id);
+        if ($category === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục trong thùng rác.'], 404);
+        }
+
+        $category->restore();
+
+        return (new CategoryResource($category->fresh()))
+            ->additional(['success' => true, 'message' => 'Khôi phục danh mục thành công.']);
+    }
+
+    /**
+     * Permanently delete a category from trash.
+     */
+    public function forceDelete(int $id): JsonResponse
+    {
+        $category = Category::onlyTrashed()->withCount(['children', 'products'])->find($id);
+        if ($category === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục trong thùng rác.'], 404);
+        }
+
+        if ($category->children_count > 0 || $category->products_count > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không thể xóa vĩnh viễn danh mục đang có danh mục con hoặc sản phẩm.',
+            ], 422);
+        }
+
+        $category->forceDelete();
+
+        return response()->json(['success' => true, 'message' => 'Đã xóa vĩnh viễn danh mục.']);
     }
 
     private function activeQuery(Request $request): Builder

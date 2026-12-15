@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ProductController extends Controller
@@ -138,7 +139,7 @@ class ProductController extends Controller
     }
 
     /**
-     * Remove the specified product permanently.
+     * Soft delete the specified product (when not referenced in orders).
      */
     public function destroy(int $id): JsonResponse
     {
@@ -147,9 +148,76 @@ class ProductController extends Controller
             return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm.'], 404);
         }
 
+        if (Schema::hasTable('order_items') && DB::table('order_items')->where('product_id', $id)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không thể xóa sản phẩm đã có trong đơn hàng.',
+            ], 422);
+        }
+
+        $product->delete();
+
+        return response()->json(['success' => true, 'message' => 'Đã chuyển sản phẩm vào thùng rác (xóa mềm).']);
+    }
+
+    /**
+     * List soft-deleted products (trash).
+     */
+    public function trash(Request $request): AnonymousResourceCollection
+    {
+        $perPage = max(1, min(100, (int) $request->query('per_page', $request->query('limit', 12))));
+        $query = Product::onlyTrashed()
+            ->with(['category', 'brand'])
+            ->orderByDesc('deleted_at');
+
+        if ($keyword = trim((string) $request->query('keyword', $request->query('search', $request->query('q', ''))))) {
+            $query->where(function (Builder $q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('sku', 'like', "%{$keyword}%")
+                    ->orWhere('short_description', 'like', "%{$keyword}%");
+            });
+        }
+
+        return ProductResource::collection($query->paginate($perPage)->appends($request->query()))
+            ->additional(['success' => true]);
+    }
+
+    /**
+     * Restore a soft-deleted product from trash.
+     */
+    public function restore(int $id): ProductResource|JsonResponse
+    {
+        $product = Product::onlyTrashed()->find($id);
+        if ($product === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm trong thùng rác.'], 404);
+        }
+
+        $product->restore();
+
+        return (new ProductResource($product->fresh()->load(['category', 'brand', 'variants'])))
+            ->additional(['success' => true, 'message' => 'Khôi phục sản phẩm thành công.']);
+    }
+
+    /**
+     * Permanently delete a product from trash.
+     */
+    public function forceDelete(int $id): JsonResponse
+    {
+        $product = Product::onlyTrashed()->find($id);
+        if ($product === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm trong thùng rác.'], 404);
+        }
+
+        if (Schema::hasTable('order_items') && DB::table('order_items')->where('product_id', $id)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không thể xóa vĩnh viễn sản phẩm đã có trong đơn hàng.',
+            ], 422);
+        }
+
         $product->forceDelete();
 
-        return response()->json(['success' => true, 'message' => 'Đã xóa sản phẩm thành công']);
+        return response()->json(['success' => true, 'message' => 'Đã xóa vĩnh viễn sản phẩm.']);
     }
 
     private function detailQuery(): Builder

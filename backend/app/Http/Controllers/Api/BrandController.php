@@ -103,7 +103,7 @@ class BrandController extends Controller
     }
 
     /**
-     * Remove the specified brand.
+     * Soft delete the specified brand (only when it has no linked products).
      */
     public function destroy(int $id): JsonResponse
     {
@@ -121,7 +121,66 @@ class BrandController extends Controller
 
         $brand->delete();
 
-        return response()->json(['success' => true, 'message' => 'Đã xóa thương hiệu thành công']);
+        return response()->json(['success' => true, 'message' => 'Đã chuyển thương hiệu vào thùng rác (xóa mềm).']);
+    }
+
+    /**
+     * List soft-deleted brands (trash).
+     */
+    public function trash(Request $request): AnonymousResourceCollection
+    {
+        $perPage = max(1, min(100, (int) $request->query('per_page', $request->query('limit', 12))));
+        $query = Brand::onlyTrashed()
+            ->withCount('products')
+            ->orderByDesc('deleted_at');
+
+        if ($keyword = trim((string) $request->query('keyword', $request->query('search', '')))) {
+            $query->where(function (Builder $q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('description', 'like', "%{$keyword}%");
+            });
+        }
+
+        return BrandResource::collection($query->paginate($perPage)->appends($request->query()))
+            ->additional(['success' => true]);
+    }
+
+    /**
+     * Restore a soft-deleted brand from trash.
+     */
+    public function restore(int $id): BrandResource|JsonResponse
+    {
+        $brand = Brand::onlyTrashed()->find($id);
+        if ($brand === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu trong thùng rác.'], 404);
+        }
+
+        $brand->restore();
+
+        return (new BrandResource($brand->fresh()))
+            ->additional(['success' => true, 'message' => 'Khôi phục thương hiệu thành công.']);
+    }
+
+    /**
+     * Permanently delete a brand from trash.
+     */
+    public function forceDelete(int $id): JsonResponse
+    {
+        $brand = Brand::onlyTrashed()->withCount('products')->find($id);
+        if ($brand === null) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu trong thùng rác.'], 404);
+        }
+
+        if ($brand->products_count > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không thể xóa vĩnh viễn thương hiệu đang có sản phẩm liên kết.',
+            ], 422);
+        }
+
+        $brand->forceDelete();
+
+        return response()->json(['success' => true, 'message' => 'Đã xóa vĩnh viễn thương hiệu.']);
     }
 
     private function activeQuery(Request $request): Builder
