@@ -2,71 +2,36 @@
   "info": {
     "_postman_id": "a7c2e190-5b8d-4b23-9e6a-040906000007",
     "name": "PhatKha_CRUD_Auth_Sanctum_API",
-    "description": "Bo test Postman day du Phan 2 + Phan 3: User/Member Auth (Dang ky, Validation 422, Dang nhap, Sua profile, OTP doi mat khau, Logout), Admin Auth (Login, Me, Dashboard, Doi mat khau, Tao Editor, Phan quyen role, Logout), va CRUD/SoftDelete/Trash/Restore/ForceDelete (/api/admin/*). Ho tro bam Run Collection tu dau den cuoi.",
+    "description": "Bộ test Postman tiếng Việt (Phần 2 + Phần 3): Xác thực Sanctum cho Thành viên & Quản trị viên, sửa thông tin cá nhân, gửi OTP đổi mật khẩu qua email, phân quyền middleware user.type, và CRUD + Xóa mềm + Thùng rác + Khôi phục + Xóa vĩnh viễn (/api/admin/*). Hỗ trợ bấm Run Collection từ đầu đến cuối.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {
-      "key": "base_url",
-      "value": "http://127.0.0.1:8088/api",
-      "type": "string"
-    },
-    {
-      "key": "member_token",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "admin_token",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "editor_token",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "registered_member_email",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "editor_username",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "created_category_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "created_brand_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "created_product_id",
-      "value": "",
-      "type": "string"
-    }
+    { "key": "base_url", "value": "http://127.0.0.1:8088/api", "type": "string" },
+    { "key": "member_token", "value": "", "type": "string" },
+    { "key": "admin_token", "value": "", "type": "string" },
+    { "key": "editor_token", "value": "", "type": "string" },
+    { "key": "registered_member_email", "value": "", "type": "string" },
+    { "key": "editor_username", "value": "", "type": "string" },
+    { "key": "created_category_id", "value": "", "type": "string" },
+    { "key": "created_brand_id", "value": "", "type": "string" },
+    { "key": "created_product_id", "value": "", "type": "string" }
   ],
   "item": [
     {
       "name": "user",
+      "description": "Kiểm thử xác thực Thành viên (Member) và Quản trị viên (Admin): đăng ký, đăng nhập, xem/sửa hồ sơ, OTP đổi mật khẩu qua email và phân quyền.",
       "item": [
         {
-          "name": "Admin_01_Login",
+          "name": "Admin 01 - Đăng nhập quản trị",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('200 Đăng nhập thành công', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
-                  "pm.test('Has admin_token', () => pm.expect(res.token).to.be.a('string'));",
+                  "pm.test('Có trả về admin_token', () => pm.expect(res.token).to.be.a('string'));",
                   "if (res.token) { pm.collectionVariables.set('admin_token', res.token); pm.environment.set('admin_token', res.token); }"
                 ]
               }
@@ -74,326 +39,98 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/admin/login",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "login"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/admin/login", "host": ["{{base_url}}"], "path": ["admin", "login"] }
           }
         },
         {
-          "name": "Admin_01b_Login_With_Member_Email_401",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ],
+          "name": "Admin 01b - Đăng nhập nhầm bằng email thành viên (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Sai thông tin đăng nhập', () => pm.response.to.have.status(401));"] } }],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"an.nguyen@example.com\",\n  \"password\": \"123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/admin/login",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "login"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/admin/login", "host": ["{{base_url}}"], "path": ["admin", "login"] }
           }
         },
         {
-          "name": "Admin_02_Me_No_Token_401",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ],
+          "name": "Admin 02 - Xem thông tin khi không gửi token (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Chưa xác thực', () => pm.response.to.have.status(401));"] } }],
           "request": {
-            "auth": {
-              "type": "noauth"
-            },
+            "auth": { "type": "noauth" },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/me",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "me"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/me", "host": ["{{base_url}}"], "path": ["admin", "me"] }
           }
         },
         {
-          "name": "Admin_03_Me",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "Admin 03 - Xem thông tin quản trị đang đăng nhập",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/me",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "me"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/me", "host": ["{{base_url}}"], "path": ["admin", "me"] }
           }
         },
         {
-          "name": "Admin_04_Dashboard",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "Admin 04 - Thống kê tổng quan Dashboard",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/dashboard",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "dashboard"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/dashboard", "host": ["{{base_url}}"], "path": ["admin", "dashboard"] }
           }
         },
         {
-          "name": "Admin_05_Change_Password_Wrong_422",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('422 Wrong Current Password', () => pm.response.to.have.status(422));"
-                ]
-              }
-            }
-          ],
+          "name": "Admin 05 - Đổi mật khẩu sai mật khẩu hiện tại (422)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Mật khẩu hiện tại không đúng', () => pm.response.to.have.status(422));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"current_password\": \"sai-mat-khau\",\n  \"password\": \"654321\",\n  \"password_confirmation\": \"654321\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/admin/password",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "password"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/admin/password", "host": ["{{base_url}}"], "path": ["admin", "password"] }
           }
         },
         {
-          "name": "Admin_05b_Change_Password",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "Admin 05b - Đổi mật khẩu quản trị thành công",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Đổi mật khẩu thành công', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"current_password\": \"123456\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/admin/password",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "password"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/admin/password", "host": ["{{base_url}}"], "path": ["admin", "password"] }
           }
         },
         {
-          "name": "Admin_06_Register_Editor",
+          "name": "Admin 06 - Tạo tài khoản quản trị mới (vai trò editor)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('201 Tạo tài khoản quản trị thành công', () => pm.response.to.have.status(201));",
                   "const j = pm.response.json();",
                   "pm.collectionVariables.set('editor_username', j.data.username);",
                   "pm.environment.set('editor_username', j.data.username);"
@@ -402,107 +139,45 @@
             }
           ],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"editor_{{$timestamp}}\",\n  \"full_name\": \"Bien tap Postman\",\n  \"email\": \"editor.{{$timestamp}}@thltw.local\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"role\": \"editor\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"username\": \"editor_{{$timestamp}}\",\n  \"full_name\": \"Biên tập viên Postman\",\n  \"email\": \"editor.{{$timestamp}}@thltw.local\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"role\": \"editor\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/admin/register",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "register"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/admin/register", "host": ["{{base_url}}"], "path": ["admin", "register"] }
           }
         },
         {
-          "name": "Admin_06b_Register_Duplicate_Username_422",
+          "name": "Admin 06b - Tạo tài khoản quản trị trùng username (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('422 Duplicate Username', () => pm.response.to.have.status(422));",
-                  "pm.test('Has errors.username', () => pm.expect(pm.response.json().errors).to.have.property('username'));"
+                  "pm.test('422 Trùng tên đăng nhập', () => pm.response.to.have.status(422));",
+                  "pm.test('Có lỗi username', () => pm.expect(pm.response.json().errors).to.have.property('username'));"
                 ]
               }
             }
           ],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{editor_username}}\",\n  \"full_name\": \"Bien tap Trung\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"role\": \"editor\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"username\": \"{{editor_username}}\",\n  \"full_name\": \"Biên tập Trùng\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"role\": \"editor\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/admin/register",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "register"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/admin/register", "host": ["{{base_url}}"], "path": ["admin", "register"] }
           }
         },
         {
-          "name": "Admin_07_Login_As_Editor",
+          "name": "Admin 07 - Đăng nhập bằng tài khoản editor vừa tạo",
           "event": [
             {
               "listen": "test",
@@ -518,104 +193,41 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{editor_username}}\",\n  \"password\": \"123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/admin/login",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "login"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/admin/login", "host": ["{{base_url}}"], "path": ["admin", "login"] }
           }
         },
         {
-          "name": "Admin_07b_Editor_Register_Forbidden_403",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('403 Forbidden for role=editor', () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ],
+          "name": "Admin 07b - Editor tạo thêm admin bị chặn quyền (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Bị chặn với vai trò editor', () => pm.response.to.have.status(403));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{editor_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{editor_token}}", "type": "string" }] },
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"blocked_{{$timestamp}}\",\n  \"full_name\": \"Should Fail\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"username\": \"blocked_{{$timestamp}}\",\n  \"full_name\": \"Không được phép tạo\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/admin/register",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "register"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/admin/register", "host": ["{{base_url}}"], "path": ["admin", "register"] }
           }
         },
         {
-          "name": "Member_01_Register",
+          "name": "Thành viên 01 - Đăng ký tài khoản mới",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('201 Đăng ký thành công', () => pm.response.to.have.status(201));",
                   "const res = pm.response.json();",
-                  "pm.test('Has Bearer token', () => pm.expect(res.token).to.be.a('string'));",
+                  "pm.test('Có trả về member_token', () => pm.expect(res.token).to.be.a('string'));",
                   "if (res.token) { pm.collectionVariables.set('member_token', res.token); pm.environment.set('member_token', res.token); }",
                   "if (res.member?.email) { pm.collectionVariables.set('registered_member_email', res.member.email); pm.environment.set('registered_member_email', res.member.email); }"
                 ]
@@ -624,140 +236,74 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Nguyen Van Postman\",\n  \"email\": \"postman.member.{{$timestamp}}@example.com\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"phone\": \"0909123456\",\n  \"address\": \"TP.HCM\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"full_name\": \"Nguyễn Văn Postman\",\n  \"email\": \"postman.member.{{$timestamp}}@example.com\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"phone\": \"0909123456\",\n  \"address\": \"TP.HCM\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/auth/register",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] }
           }
         },
         {
-          "name": "Member_01b_Register_Duplicate_Email_422",
+          "name": "Thành viên 01b - Đăng ký trùng email (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('422 Duplicate Email', () => pm.response.to.have.status(422));",
-                  "pm.test('Has errors.email', () => pm.expect(pm.response.json().errors).to.have.property('email'));"
+                  "pm.test('422 Trùng email', () => pm.response.to.have.status(422));",
+                  "pm.test('Có lỗi email', () => pm.expect(pm.response.json().errors).to.have.property('email'));"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Nguyen Van Trung\",\n  \"email\": \"{{registered_member_email}}\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"full_name\": \"Nguyễn Văn Trùng\",\n  \"email\": \"{{registered_member_email}}\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/auth/register",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] }
           }
         },
         {
-          "name": "Member_01c_Register_Password_Mismatch_422",
+          "name": "Thành viên 01c - Đăng ký mật khẩu xác nhận không khớp (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('422 Password Mismatch', () => pm.response.to.have.status(422));",
-                  "pm.test('Has errors.password', () => pm.expect(pm.response.json().errors).to.have.property('password'));"
+                  "pm.test('422 Mật khẩu không khớp', () => pm.response.to.have.status(422));",
+                  "pm.test('Có lỗi password', () => pm.expect(pm.response.json().errors).to.have.property('password'));"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Nguyen Van Sai MK\",\n  \"email\": \"mismatch.{{$timestamp}}@example.com\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"654321\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"full_name\": \"Nguyễn Văn Sai MK\",\n  \"email\": \"mismatch.{{$timestamp}}@example.com\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"654321\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/auth/register",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] }
           }
         },
         {
-          "name": "Member_02_Login",
+          "name": "Thành viên 02 - Đăng nhập thành viên",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('200 Đăng nhập thành công', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "if (res.token) { pm.collectionVariables.set('member_token', res.token); pm.environment.set('member_token', res.token); }"
                 ]
@@ -766,2038 +312,521 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"an.nguyen@example.com\",\n  \"password\": \"123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/auth/login",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "description": "Đổi sang email lekha040906@gmail.com nếu muốn test gửi OTP về Gmail cá nhân."
           }
         },
         {
-          "name": "Member_03_Login_Wrong_Password_401",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ],
+          "name": "Thành viên 03 - Đăng nhập sai mật khẩu (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Sai email hoặc mật khẩu', () => pm.response.to.have.status(401));"] } }],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"an.nguyen@example.com\",\n  \"password\": \"sai-mat-khau\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/auth/login",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
           }
         },
         {
-          "name": "Member_04_Me_No_Token_401",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ],
+          "name": "Thành viên 04 - Xem hồ sơ khi không gửi token (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Chưa xác thực', () => pm.response.to.have.status(401));"] } }],
           "request": {
-            "auth": {
-              "type": "noauth"
-            },
+            "auth": { "type": "noauth" },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/auth/me",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
           }
         },
         {
-          "name": "Member_05_Me",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "Thành viên 05 - Xem thông tin thành viên đang đăng nhập",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/auth/me",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
           }
         },
         {
-          "name": "Member_06_Update_Profile",
+          "name": "Thành viên 06 - Sửa thông tin cá nhân (PUT /auth/me)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('Updated phone', () => pm.expect(pm.response.json().member.phone).to.eql('0909123456'));"
+                  "pm.test('200 Cập nhật thành công', () => pm.response.to.have.status(200));",
+                  "pm.test('Số điện thoại đã cập nhật', () => pm.expect(pm.response.json().member.phone).to.eql('0909123456'));"
                 ]
               }
             }
           ],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Nguyen Van An\",\n  \"phone\": \"0909123456\",\n  \"address\": \"Quan 1, TP.HCM\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"full_name\": \"Nguyễn Văn An\",\n  \"phone\": \"0909123456\",\n  \"address\": \"Quận 1, TP.HCM\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/auth/me",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
           }
         },
         {
-          "name": "Member_07_Update_Profile_Alias",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "Thành viên 07 - Sửa thông tin cá nhân (PUT /auth/profile)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Nguyen Van An\",\n  \"phone\": \"0909123456\",\n  \"address\": \"Quan 3, TP.HCM\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"full_name\": \"Nguyễn Văn An\",\n  \"phone\": \"0909123456\",\n  \"address\": \"Quận 3, TP.HCM\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/auth/profile",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "profile"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/auth/profile", "host": ["{{base_url}}"], "path": ["auth", "profile"] }
           }
         },
         {
-          "name": "Member_08_Send_Password_OTP",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "Thành viên 08 - Gửi mã OTP đổi mật khẩu qua email",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Đã gửi OTP qua email', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"current_password\": \"123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/auth/password/otp",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "password",
-                "otp"
-              ]
-            }
+            "url": { "raw": "{{base_url}}/auth/password/otp", "host": ["{{base_url}}"], "path": ["auth", "password", "otp"] }
           }
         },
         {
-          "name": "Member_09_Change_Password_Wrong_OTP_422",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('422 Invalid OTP', () => pm.response.to.have.status(422));"
-                ]
-              }
-            }
-          ],
+          "name": "Thành viên 09 - Đổi mật khẩu với OTP sai (422) / dán OTP thật để test",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 OTP không hợp lệ', () => pm.response.to.have.status(422));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"otp\": \"000000\",\n  \"password\": \"654321\",\n  \"password_confirmation\": \"654321\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/auth/password",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "password"
-              ]
-            },
-            "description": "Test thu cong OTP that: lay ma 6 so trong backend/storage/logs/laravel.log (hoac Gmail) roi dien vao field otp."
+            "url": { "raw": "{{base_url}}/auth/password", "host": ["{{base_url}}"], "path": ["auth", "password"] },
+            "description": "Khi chạy tự động toàn bộ Collection, dùng otp = 000000 để test chặn 422. Muốn test đổi mật khẩu thật: lấy mã OTP 6 số trong Gmail (hoặc backend/storage/logs/laravel.log) điền vào trường otp rồi bấm Send."
           }
         },
         {
-          "name": "Member_10_Call_Admin_Me_Forbidden_403",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ],
+          "name": "Thành viên 10 - Dùng token thành viên gọi /admin/me bị chặn (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Không có quyền truy cập', () => pm.response.to.have.status(403));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/me",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "me"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/me", "host": ["{{base_url}}"], "path": ["admin", "me"] }
           }
         }
       ]
     },
     {
-      "name": "1_Categories",
-      "auth": {
-        "type": "bearer",
-        "bearer": [
-          {
-            "key": "token",
-            "value": "{{admin_token}}",
-            "type": "string"
-          }
-        ]
-      },
+      "name": "1. Danh mục (Categories)",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
       "item": [
         {
-          "name": "1_00_Public_List_Categories_No_Token",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "1.00 - Công khai: Lấy danh sách danh mục không cần token",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "auth": {
-              "type": "noauth"
-            },
+            "auth": { "type": "noauth" },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/categories?limit=5&page=1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "categories"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "5"
-                },
-                {
-                  "key": "page",
-                  "value": "1"
-                }
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/categories?limit=5&page=1", "host": ["{{base_url}}"], "path": ["categories"], "query": [{ "key": "limit", "value": "5" }, { "key": "page", "value": "1" }] }
           }
         },
         {
-          "name": "1_00b_Admin_List_No_Token_401",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ],
+          "name": "1.00b - Gọi API quản trị không gửi token (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Chưa đăng nhập', () => pm.response.to.have.status(401));"] } }],
           "request": {
-            "auth": {
-              "type": "noauth"
-            },
+            "auth": { "type": "noauth" },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
           }
         },
         {
-          "name": "1_00c_Admin_List_With_Member_Token_403",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ],
+          "name": "1.00c - Dùng token thành viên xem danh mục quản trị (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Không có quyền', () => pm.response.to.have.status(403));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
           }
         },
         {
-          "name": "1_00d_Admin_Update_With_Member_Token_403",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ],
+          "name": "1.00d - Dùng token thành viên sửa danh mục (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Không có quyền', () => pm.response.to.have.status(403));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Khong co quyen\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/admin/categories/1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "1"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Không có quyền sửa\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/categories/1", "host": ["{{base_url}}"], "path": ["admin", "categories", "1"] }
           }
         },
         {
-          "name": "1_01_Admin_List_Categories",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('meta.per_page = 5', () => pm.expect(pm.response.json().meta.per_page).to.eql(5));"
-                ]
-              }
-            }
-          ],
+          "name": "1.01 - Danh sách danh mục phân trang",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('per_page = 5', () => pm.expect(pm.response.json().meta.per_page).to.eql(5));"] } }],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories?limit=5&page=1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "5"
-                },
-                {
-                  "key": "page",
-                  "value": "1"
-                }
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories?limit=5&page=1", "host": ["{{base_url}}"], "path": ["admin", "categories"], "query": [{ "key": "limit", "value": "5" }, { "key": "page", "value": "1" }] }
           }
         },
         {
-          "name": "1_02_Admin_All_Categories",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "1.02 - Lấy tất cả danh mục",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories/all",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "all"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories/all", "host": ["{{base_url}}"], "path": ["admin", "categories", "all"] }
           }
         },
         {
-          "name": "1_03_Admin_Get_Category_By_ID",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "1.03 - Chi tiết danh mục theo ID",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories/1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "1"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories/1", "host": ["{{base_url}}"], "path": ["admin", "categories", "1"] }
           }
         },
         {
-          "name": "1_04_Admin_Create_Category",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
-                  "const j = pm.response.json();",
-                  "pm.collectionVariables.set('created_category_id', j.data.id);",
-                  "pm.environment.set('created_category_id', j.data.id);"
-                ]
-              }
-            }
-          ],
+          "name": "1.04 - Thêm danh mục mới",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Tạo thành công', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_category_id', j.data.id);", "pm.environment.set('created_category_id', j.data.id);"] } }],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Ban cong San vuon Postman\",\n  \"description\": \"Noi that ngoai troi chiu nang mua\",\n  \"sort_order\": 10,\n  \"is_featured\": false,\n  \"status\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/admin/categories",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong San vuon Postman\",\n  \"description\": \"Nội thất ngoài trời chịu nắng mưa\",\n  \"sort_order\": 10,\n  \"is_featured\": false,\n  \"status\": 1\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
           }
         },
         {
-          "name": "1_05_Admin_Create_Duplicate_Slug_422",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('422 Validation', () => pm.response.to.have.status(422));"
-                ]
-              }
-            }
-          ],
+          "name": "1.05 - Thêm danh mục trùng slug (422)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Trùng slug', () => pm.response.to.have.status(422));"] } }],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Phòng khách\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/admin/categories",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Phòng khách\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
           }
         },
         {
-          "name": "1_06_Admin_Update_Category",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "1.06 - Cập nhật danh mục",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Cập nhật thành công', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Ban cong Da Sua\",\n  \"slug\": \"ban-cong-san-vuon-postman\",\n  \"description\": \"Mo ta moi sau khi sua\",\n  \"is_featured\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/admin/categories/{{created_category_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "{{created_category_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong Da Sua\",\n  \"slug\": \"ban-cong-san-vuon-postman\",\n  \"description\": \"Mô tả mới sau khi sửa\",\n  \"is_featured\": true\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}"] }
           }
         },
         {
-          "name": "1_07_Admin_Update_Self_Parent_422",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('422 Self Parent', () => pm.response.to.have.status(422));"
-                ]
-              }
-            }
-          ],
+          "name": "1.07 - Chọn chính mình làm danh mục cha (422)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Lỗi tự làm cha', () => pm.response.to.have.status(422));"] } }],
           "request": {
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Ban cong Da Sua\",\n  \"slug\": \"ban-cong-san-vuon-postman\",\n  \"parent_id\": {{created_category_id}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/admin/categories/{{created_category_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "{{created_category_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong Da Sua\",\n  \"slug\": \"ban-cong-san-vuon-postman\",\n  \"parent_id\": {{created_category_id}}\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}"] }
           }
         },
         {
-          "name": "1_08_Admin_Delete_Blocked_422",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('422 Constraint', () => pm.response.to.have.status(422));"
-                ]
-              }
-            }
-          ],
+          "name": "1.08 - Chặn xóa danh mục đang có con hoặc sản phẩm (422)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Chặn xóa do ràng buộc', () => pm.response.to.have.status(422));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories/1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "1"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories/1", "host": ["{{base_url}}"], "path": ["admin", "categories", "1"] }
           }
         },
         {
-          "name": "1_09_Admin_Soft_Delete_Category",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "1.09 - Xóa mềm danh mục (chuyển vào thùng rác)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Xóa mềm thành công', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories/{{created_category_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "{{created_category_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}"] }
           }
         },
         {
-          "name": "1_10_Admin_Trashed_Categories",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('Has deleted_at', () => pm.expect(pm.response.json().data[0].deleted_at).to.be.a('string'));"
-                ]
-              }
-            }
-          ],
+          "name": "1.10 - Xem danh sách danh mục trong thùng rác",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Có deleted_at', () => pm.expect(pm.response.json().data[0].deleted_at).to.be.a('string'));"] } }],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories/trashed",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "trashed"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories/trashed", "host": ["{{base_url}}"], "path": ["admin", "categories", "trashed"] }
           }
         },
         {
-          "name": "1_11_Admin_Restore_Category",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('deleted_at null', () => pm.expect(pm.response.json().data.deleted_at).to.eql(null));"
-                ]
-              }
-            }
-          ],
+          "name": "1.11 - Khôi phục danh mục từ thùng rác",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Khôi phục thành công', () => pm.response.to.have.status(200));", "pm.test('deleted_at về null', () => pm.expect(pm.response.json().data.deleted_at).to.eql(null));"] } }],
           "request": {
             "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories/{{created_category_id}}/restore",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "{{created_category_id}}",
-                "restore"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}/restore", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}", "restore"] }
           }
         },
         {
-          "name": "1_12_Admin_Soft_Delete_Again",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "1.12 - Xóa mềm lại để chuẩn bị xóa vĩnh viễn",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories/{{created_category_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "{{created_category_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}"] }
           }
         },
         {
-          "name": "1_13_Admin_Force_Delete_Category",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "1.13 - Xóa vĩnh viễn danh mục khỏi CSDL",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Đã xóa vĩnh viễn', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories/{{created_category_id}}/force",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "{{created_category_id}}",
-                "force"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}/force", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}", "force"] }
           }
         },
         {
-          "name": "1_14_Admin_Get_Not_Found_404",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ],
+          "name": "1.14 - Tìm danh mục không tồn tại (404)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Không tìm thấy', () => pm.response.to.have.status(404));"] } }],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/categories/999999",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "categories",
-                "999999"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories/999999", "host": ["{{base_url}}"], "path": ["admin", "categories", "999999"] }
           }
         }
       ]
     },
     {
-      "name": "2_Brands",
-      "auth": {
-        "type": "bearer",
-        "bearer": [
-          {
-            "key": "token",
-            "value": "{{admin_token}}",
-            "type": "string"
-          }
-        ]
-      },
+      "name": "2. Thương hiệu (Brands)",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
       "item": [
         {
-          "name": "2_01_Admin_List_Brands",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "2.01 - Danh sách thương hiệu phân trang",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/brands?limit=4&page=1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "brands"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "4"
-                },
-                {
-                  "key": "page",
-                  "value": "1"
-                }
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/brands?limit=4&page=1", "host": ["{{base_url}}"], "path": ["admin", "brands"], "query": [{ "key": "limit", "value": "4" }, { "key": "page", "value": "1" }] }
           }
         },
         {
-          "name": "2_02_Admin_Create_Brand",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
-                  "const j = pm.response.json();",
-                  "pm.collectionVariables.set('created_brand_id', j.data.id);",
-                  "pm.environment.set('created_brand_id', j.data.id);"
-                ]
-              }
-            }
-          ],
+          "name": "2.02 - Thêm thương hiệu mới",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Tạo thành công', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_brand_id', j.data.id);", "pm.environment.set('created_brand_id', j.data.id);"] } }],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"IKEA Postman Test\",\n  \"logo\": \"/images/brands/ikea.png\",\n  \"description\": \"Thuong hieu noi that Thuy Dien\",\n  \"is_active\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/admin/brands",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "brands"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"IKEA Postman Test\",\n  \"logo\": \"/images/brands/ikea.png\",\n  \"description\": \"Thương hiệu nội thất Thụy Điển\",\n  \"is_active\": true\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/brands", "host": ["{{base_url}}"], "path": ["admin", "brands"] }
           }
         },
         {
-          "name": "2_03_Admin_Update_Brand",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "2.03 - Cập nhật thương hiệu",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Cập nhật thành công', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"IKEA Postman Updated\",\n  \"slug\": \"ikea-postman-test\",\n  \"description\": \"Mo ta da cap nhat\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/admin/brands/{{created_brand_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "brands",
-                "{{created_brand_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"IKEA Postman Updated\",\n  \"slug\": \"ikea-postman-test\",\n  \"description\": \"Mô tả đã cập nhật\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}"] }
           }
         },
         {
-          "name": "2_04_Admin_Delete_Blocked_422",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('422 Constraint', () => pm.response.to.have.status(422));"
-                ]
-              }
-            }
-          ],
+          "name": "2.04 - Chặn xóa thương hiệu đang có sản phẩm (422)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Chặn xóa do có sản phẩm', () => pm.response.to.have.status(422));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/brands/1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "brands",
-                "1"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/brands/1", "host": ["{{base_url}}"], "path": ["admin", "brands", "1"] }
           }
         },
         {
-          "name": "2_05_Admin_Soft_Delete_Brand",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "2.05 - Xóa mềm thương hiệu",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Xóa mềm thành công', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/brands/{{created_brand_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "brands",
-                "{{created_brand_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}"] }
           }
         },
         {
-          "name": "2_06_Admin_Trashed_Brands",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('Has deleted_at', () => pm.expect(pm.response.json().data[0].deleted_at).to.be.a('string'));"
-                ]
-              }
-            }
-          ],
+          "name": "2.06 - Xem danh sách thương hiệu trong thùng rác",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Có deleted_at', () => pm.expect(pm.response.json().data[0].deleted_at).to.be.a('string'));"] } }],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/brands/trashed",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "brands",
-                "trashed"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/brands/trashed", "host": ["{{base_url}}"], "path": ["admin", "brands", "trashed"] }
           }
         },
         {
-          "name": "2_07_Admin_Restore_Brand",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "2.07 - Khôi phục thương hiệu từ thùng rác",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Khôi phục thành công', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/brands/{{created_brand_id}}/restore",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "brands",
-                "{{created_brand_id}}",
-                "restore"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}/restore", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}", "restore"] }
           }
         },
         {
-          "name": "2_08_Admin_Soft_Delete_Again",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "2.08 - Xóa mềm lại để chuẩn bị xóa vĩnh viễn",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/brands/{{created_brand_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "brands",
-                "{{created_brand_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}"] }
           }
         },
         {
-          "name": "2_09_Admin_Force_Delete_Brand",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "2.09 - Xóa vĩnh viễn thương hiệu",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Đã xóa vĩnh viễn', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/brands/{{created_brand_id}}/force",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "brands",
-                "{{created_brand_id}}",
-                "force"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}/force", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}", "force"] }
           }
         }
       ]
     },
     {
-      "name": "3_Products",
-      "auth": {
-        "type": "bearer",
-        "bearer": [
-          {
-            "key": "token",
-            "value": "{{admin_token}}",
-            "type": "string"
-          }
-        ]
-      },
+      "name": "3. Sản phẩm (Products)",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
       "item": [
         {
-          "name": "3_01_Admin_List_Products",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "3.01 - Danh sách sản phẩm phân trang",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/products?limit=6&page=1&sort=newest",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "products"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "6"
-                },
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "sort",
-                  "value": "newest"
-                }
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/products?limit=6&page=1&sort=newest", "host": ["{{base_url}}"], "path": ["admin", "products"], "query": [{ "key": "limit", "value": "6" }, { "key": "page", "value": "1" }, { "key": "sort", "value": "newest" }] }
           }
         },
         {
-          "name": "3_02_Admin_Create_Product",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
-                  "const j = pm.response.json();",
-                  "pm.collectionVariables.set('created_product_id', j.data.id);",
-                  "pm.environment.set('created_product_id', j.data.id);"
-                ]
-              }
-            }
-          ],
+          "name": "3.02 - Thêm sản phẩm mới",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Tạo thành công', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_product_id', j.data.id);", "pm.environment.set('created_product_id', j.data.id);"] } }],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"category_id\": 1,\n  \"brand_id\": 1,\n  \"name\": \"Ghe Thu Gian Postman Test\",\n  \"sku\": \"POSTMAN-GHE-01\",\n  \"price\": 3200000,\n  \"sale_price\": 2790000,\n  \"stock\": 10,\n  \"short_description\": \"San pham test CRUD tu Postman\",\n  \"is_featured\": false,\n  \"is_active\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/admin/products",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "products"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"brand_id\": 1,\n  \"name\": \"Ghe Thu Gian Postman Test\",\n  \"sku\": \"POSTMAN-GHE-01\",\n  \"price\": 3200000,\n  \"sale_price\": 2790000,\n  \"stock\": 10,\n  \"short_description\": \"Sản phẩm test CRUD từ Postman\",\n  \"is_featured\": false,\n  \"is_active\": true\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/products", "host": ["{{base_url}}"], "path": ["admin", "products"] }
           }
         },
         {
-          "name": "3_03_Admin_Update_Product",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "3.03 - Cập nhật sản phẩm",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Cập nhật thành công', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Ghe Thu Gian Postman Updated\",\n  \"slug\": \"ghe-thu-gian-postman-test\",\n  \"price\": 3500000,\n  \"sale_price\": 2990000,\n  \"stock\": 15\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/admin/products/{{created_product_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "products",
-                "{{created_product_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ghe Thu Gian Postman Updated\",\n  \"slug\": \"ghe-thu-gian-postman-test\",\n  \"price\": 3500000,\n  \"sale_price\": 2990000,\n  \"stock\": 15\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}"] }
           }
         },
         {
-          "name": "3_04_Admin_Soft_Delete_Product",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "3.04 - Xóa mềm sản phẩm",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Xóa mềm thành công', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/products/{{created_product_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "products",
-                "{{created_product_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}"] }
           }
         },
         {
-          "name": "3_05_Admin_Trashed_Products",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('Has deleted_at', () => pm.expect(pm.response.json().data[0].deleted_at).to.be.a('string'));"
-                ]
-              }
-            }
-          ],
+          "name": "3.05 - Xem danh sách sản phẩm trong thùng rác",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Có deleted_at', () => pm.expect(pm.response.json().data[0].deleted_at).to.be.a('string'));"] } }],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/products/trashed",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "products",
-                "trashed"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/products/trashed", "host": ["{{base_url}}"], "path": ["admin", "products", "trashed"] }
           }
         },
         {
-          "name": "3_06_Admin_Restore_Product",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "3.06 - Khôi phục sản phẩm từ thùng rác",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Khôi phục thành công', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/products/{{created_product_id}}/restore",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "products",
-                "{{created_product_id}}",
-                "restore"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}/restore", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}", "restore"] }
           }
         },
         {
-          "name": "3_07_Admin_Soft_Delete_Again",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "3.07 - Xóa mềm lại để chuẩn bị xóa vĩnh viễn",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/products/{{created_product_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "products",
-                "{{created_product_id}}"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}"] }
           }
         },
         {
-          "name": "3_08_Admin_Force_Delete_Product",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "3.08 - Xóa vĩnh viễn sản phẩm",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Đã xóa vĩnh viễn', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/products/{{created_product_id}}/force",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "products",
-                "{{created_product_id}}",
-                "force"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}/force", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}", "force"] }
           }
         }
       ]
     },
     {
-      "name": "4_Logout_Verify",
+      "name": "4. Đăng xuất & Kiểm tra Token",
       "item": [
         {
-          "name": "Logout_01_Member",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "Đăng xuất 01 - Thành viên đăng xuất",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Đã đăng xuất', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/auth/logout",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "logout"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/logout", "host": ["{{base_url}}"], "path": ["auth", "logout"] }
           }
         },
         {
-          "name": "Logout_02_Member_Me_After_Logout_401",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ],
+          "name": "Đăng xuất 02 - Dùng lại token thành viên cũ gọi /auth/me (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Token đã bị xóa', () => pm.response.to.have.status(401));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{member_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/auth/me",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
           }
         },
         {
-          "name": "Logout_03_Admin",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
+          "name": "Đăng xuất 03 - Quản trị viên đăng xuất",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Đã đăng xuất', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/logout",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "logout"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/logout", "host": ["{{base_url}}"], "path": ["admin", "logout"] }
           }
         },
         {
-          "name": "Logout_04_Admin_Me_After_Logout_401",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ],
+          "name": "Đăng xuất 04 - Dùng lại token quản trị cũ gọi /admin/me (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Token đã bị xóa', () => pm.response.to.have.status(401));"] } }],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/admin/me",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "admin",
-                "me"
-              ]
-            }
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/me", "host": ["{{base_url}}"], "path": ["admin", "me"] }
           }
         }
       ]
