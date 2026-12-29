@@ -1,503 +1,561 @@
 {
   "info": {
-    "_postman_id": "a7c2e190-5b8d-4b23-9e6a-040906000006",
-    "name": "PhatKha_CRUD_API",
-    "description": "Test CRUD + Validation 422 + SoftDelete + Trash + Restore + ForceDelete cho 3 bang categories, brands, products.",
+    "_postman_id": "a7c2e190-5b8d-4b23-9e6a-040906000007",
+    "name": "PhatKha_CRUD_Auth_Sanctum_API",
+    "description": "Bo test Postman Phan 2 + Phan 3: Sanctum Member/Admin Auth, OTP doi mat khau, Middleware user.type, va CRUD/SoftDelete/Trash/Restore/ForceDelete duoc bao ve (/api/admin/*).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8088/api", "type": "string" },
+    { "key": "member_token", "value": "", "type": "string" },
+    { "key": "admin_token", "value": "", "type": "string" },
     { "key": "created_category_id", "value": "", "type": "string" },
     { "key": "created_brand_id", "value": "", "type": "string" },
     { "key": "created_product_id", "value": "", "type": "string" }
   ],
   "item": [
     {
-      "name": "1_Categories",
+      "name": "0_Xac_thuc_Thanh_vien",
       "item": [
         {
-          "name": "1_01_List_Categories",
+          "name": "Member_01_Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('member_token', res.token); pm.environment.set('member_token', res.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Nguyen Van Postman\",\n  \"email\": \"postman.member@example.com\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"phone\": \"0909123456\",\n  \"address\": \"TP.HCM\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "Member_02_Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('member_token', res.token); pm.environment.set('member_token', res.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"an.nguyen@example.com\",\n  \"password\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Member_03_Me",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Member_03b_Update_Profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Nguyen Van An Updated\",\n  \"phone\": \"0909123456\",\n  \"address\": \"TP.HCM\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Member_04_Send_Password_OTP",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/password/otp", "host": ["{{base_url}}"], "path": ["auth", "password", "otp"] }
+          }
+        },
+        {
+          "name": "Member_05_Change_Password_With_OTP",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"000000\",\n  \"password\": \"654321\",\n  \"password_confirmation\": \"654321\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/password", "host": ["{{base_url}}"], "path": ["auth", "password"] }
+          }
+        },
+        {
+          "name": "Member_06_Logout",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/logout", "host": ["{{base_url}}"], "path": ["auth", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "0_Xac_thuc_Quan_tri",
+      "item": [
+        {
+          "name": "Admin_01_Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('admin_token', res.token); pm.environment.set('admin_token', res.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/admin/login", "host": ["{{base_url}}"], "path": ["admin", "login"] }
+          }
+        },
+        {
+          "name": "Admin_02_Me",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/me", "host": ["{{base_url}}"], "path": ["admin", "me"] }
+          }
+        },
+        {
+          "name": "Admin_02b_Dashboard",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/dashboard", "host": ["{{base_url}}"], "path": ["admin", "dashboard"] }
+          }
+        },
+        {
+          "name": "Admin_02c_Change_Password",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"123456\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/admin/password", "host": ["{{base_url}}"], "path": ["admin", "password"] }
+          }
+        },
+        {
+          "name": "Admin_03_Me_With_Member_Token_403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/me", "host": ["{{base_url}}"], "path": ["admin", "me"] }
+          }
+        },
+        {
+          "name": "Admin_04_Register_Editor",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"editor1\",\n  \"full_name\": \"Bien tap 1\",\n  \"email\": \"editor1@thltw.local\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"role\": \"editor\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/admin/register", "host": ["{{base_url}}"], "path": ["admin", "register"] }
+          }
+        },
+        {
+          "name": "Admin_05_Logout",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/logout", "host": ["{{base_url}}"], "path": ["admin", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1_Categories",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "1_00_Public_List_Categories_No_Token",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/categories?limit=5&page=1", "host": ["{{base_url}}"], "path": ["categories"], "query": [{ "key": "limit", "value": "5" }, { "key": "page", "value": "1" }] }
+          }
+        },
+        {
+          "name": "1_00b_Admin_List_No_Token_401",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
+          }
+        },
+        {
+          "name": "1_01_Admin_List_Categories",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('meta.per_page = 5', () => pm.expect(pm.response.json().meta.per_page).to.eql(5));"] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories?limit=5&page=1",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories"],
-              "query": [{ "key": "limit", "value": "5" }, { "key": "page", "value": "1" }]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories?limit=5&page=1", "host": ["{{base_url}}"], "path": ["admin", "categories"], "query": [{ "key": "limit", "value": "5" }, { "key": "page", "value": "1" }] }
           }
         },
         {
-          "name": "1_02_All_Categories",
+          "name": "1_02_Admin_All_Categories",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/all",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "all"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/all", "host": ["{{base_url}}"], "path": ["admin", "categories", "all"] }
           }
         },
         {
-          "name": "1_03_Get_Category_By_ID",
+          "name": "1_03_Admin_Get_Category_By_ID",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/1",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "1"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/1", "host": ["{{base_url}}"], "path": ["admin", "categories", "1"] }
           }
         },
         {
-          "name": "1_04_Create_Category",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_category_id', j.data.id);"] } }],
+          "name": "1_04_Admin_Create_Category",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_category_id', j.data.id);", "pm.environment.set('created_category_id', j.data.id);"] } }],
           "request": {
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong San vuon Postman\",\n  \"description\": \"Noi that ngoai troi chiu nang mua\",\n  \"sort_order\": 10,\n  \"is_featured\": false,\n  \"status\": 1\n}", "options": { "raw": { "language": "json" } } },
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
           }
         },
         {
-          "name": "1_05_Create_Duplicate_Slug_422",
+          "name": "1_05_Admin_Create_Duplicate_Slug_422",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Validation', () => pm.response.to.have.status(422));"] } }],
           "request": {
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Phòng khách\"\n}", "options": { "raw": { "language": "json" } } },
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
           }
         },
         {
-          "name": "1_06_Update_Category",
+          "name": "1_06_Admin_Update_Category",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong Da Sua\",\n  \"slug\": \"ban-cong-san-vuon-postman\",\n  \"description\": \"Mo ta moi sau khi sua\",\n  \"is_featured\": true\n}", "options": { "raw": { "language": "json" } } },
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/{{created_category_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "{{created_category_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}"] }
           }
         },
         {
-          "name": "1_07_Update_Self_Parent_422",
+          "name": "1_07_Admin_Update_Self_Parent_422",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Self Parent', () => pm.response.to.have.status(422));"] } }],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ban cong Da Sua\",\n  \"slug\": \"ban-cong-san-vuon-postman\",\n  \"parent_id\": {{created_category_id}}\n}", "options": { "raw": { "language": "json" } } },
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/{{created_category_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "{{created_category_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}"] }
           }
         },
         {
-          "name": "1_08_Delete_Blocked_422",
+          "name": "1_08_Admin_Delete_Blocked_422",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Constraint', () => pm.response.to.have.status(422));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/1",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "1"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/1", "host": ["{{base_url}}"], "path": ["admin", "categories", "1"] }
           }
         },
         {
-          "name": "1_09_Soft_Delete_Category",
+          "name": "1_09_Admin_Soft_Delete_Category",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/{{created_category_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "{{created_category_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}"] }
           }
         },
         {
-          "name": "1_10_Trash_Categories",
+          "name": "1_10_Admin_Trashed_Categories",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has deleted_at', () => pm.expect(pm.response.json().data[0].deleted_at).to.be.a('string'));"] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/trash",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "trash"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/trashed", "host": ["{{base_url}}"], "path": ["admin", "categories", "trashed"] }
           }
         },
         {
-          "name": "1_11_Restore_Category",
+          "name": "1_11_Admin_Restore_Category",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('deleted_at null', () => pm.expect(pm.response.json().data.deleted_at).to.eql(null));"] } }],
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/{{created_category_id}}/restore",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "{{created_category_id}}", "restore"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}/restore", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}", "restore"] }
           }
         },
         {
-          "name": "1_12_Soft_Delete_Again",
+          "name": "1_12_Admin_Soft_Delete_Again",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/{{created_category_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "{{created_category_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}"] }
           }
         },
         {
-          "name": "1_13_Force_Delete_Category",
+          "name": "1_13_Admin_Force_Delete_Category",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/{{created_category_id}}/force",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "{{created_category_id}}", "force"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/{{created_category_id}}/force", "host": ["{{base_url}}"], "path": ["admin", "categories", "{{created_category_id}}", "force"] }
           }
         },
         {
-          "name": "1_14_Get_Not_Found_404",
+          "name": "1_14_Admin_Get_Not_Found_404",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/categories/999999",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "categories", "999999"]
-            }
+            "url": { "raw": "{{base_url}}/admin/categories/999999", "host": ["{{base_url}}"], "path": ["admin", "categories", "999999"] }
           }
         }
       ]
     },
     {
       "name": "2_Brands",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
       "item": [
         {
-          "name": "2_01_List_Brands",
+          "name": "2_01_Admin_List_Brands",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/brands?limit=4&page=1",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "brands"],
-              "query": [{ "key": "limit", "value": "4" }, { "key": "page", "value": "1" }]
-            }
+            "url": { "raw": "{{base_url}}/admin/brands?limit=4&page=1", "host": ["{{base_url}}"], "path": ["admin", "brands"], "query": [{ "key": "limit", "value": "4" }, { "key": "page", "value": "1" }] }
           }
         },
         {
-          "name": "2_02_Create_Brand",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_brand_id', j.data.id);"] } }],
+          "name": "2_02_Admin_Create_Brand",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_brand_id', j.data.id);", "pm.environment.set('created_brand_id', j.data.id);"] } }],
           "request": {
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"IKEA Postman Test\",\n  \"logo\": \"/images/brands/ikea.png\",\n  \"description\": \"Thuong hieu noi that Thuy Dien\",\n  \"is_active\": true\n}", "options": { "raw": { "language": "json" } } },
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/brands",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "brands"]
-            }
+            "url": { "raw": "{{base_url}}/admin/brands", "host": ["{{base_url}}"], "path": ["admin", "brands"] }
           }
         },
         {
-          "name": "2_03_Update_Brand",
+          "name": "2_03_Admin_Update_Brand",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"IKEA Postman Updated\",\n  \"slug\": \"ikea-postman-test\",\n  \"description\": \"Mo ta da cap nhat\"\n}", "options": { "raw": { "language": "json" } } },
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/brands/{{created_brand_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "brands", "{{created_brand_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}"] }
           }
         },
         {
-          "name": "2_04_Delete_Blocked_422",
+          "name": "2_04_Admin_Delete_Blocked_422",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Constraint', () => pm.response.to.have.status(422));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/brands/1",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "brands", "1"]
-            }
+            "url": { "raw": "{{base_url}}/admin/brands/1", "host": ["{{base_url}}"], "path": ["admin", "brands", "1"] }
           }
         },
         {
-          "name": "2_05_Soft_Delete_Brand",
+          "name": "2_05_Admin_Soft_Delete_Brand",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/brands/{{created_brand_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "brands", "{{created_brand_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}"] }
           }
         },
         {
-          "name": "2_06_Trash_Brands",
+          "name": "2_06_Admin_Trashed_Brands",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has deleted_at', () => pm.expect(pm.response.json().data[0].deleted_at).to.be.a('string'));"] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/brands/trash",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "brands", "trash"]
-            }
+            "url": { "raw": "{{base_url}}/admin/brands/trashed", "host": ["{{base_url}}"], "path": ["admin", "brands", "trashed"] }
           }
         },
         {
-          "name": "2_07_Restore_Brand",
+          "name": "2_07_Admin_Restore_Brand",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/brands/{{created_brand_id}}/restore",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "brands", "{{created_brand_id}}", "restore"]
-            }
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}/restore", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}", "restore"] }
           }
         },
         {
-          "name": "2_08_Soft_Delete_Again",
+          "name": "2_08_Admin_Soft_Delete_Again",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/brands/{{created_brand_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "brands", "{{created_brand_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}"] }
           }
         },
         {
-          "name": "2_09_Force_Delete_Brand",
+          "name": "2_09_Admin_Force_Delete_Brand",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/brands/{{created_brand_id}}/force",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "brands", "{{created_brand_id}}", "force"]
-            }
+            "url": { "raw": "{{base_url}}/admin/brands/{{created_brand_id}}/force", "host": ["{{base_url}}"], "path": ["admin", "brands", "{{created_brand_id}}", "force"] }
           }
         }
       ]
     },
     {
       "name": "3_Products",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
       "item": [
         {
-          "name": "3_01_List_Products",
+          "name": "3_01_Admin_List_Products",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/products?limit=6&page=1&sort=newest",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "products"],
-              "query": [{ "key": "limit", "value": "6" }, { "key": "page", "value": "1" }, { "key": "sort", "value": "newest" }]
-            }
+            "url": { "raw": "{{base_url}}/admin/products?limit=6&page=1&sort=newest", "host": ["{{base_url}}"], "path": ["admin", "products"], "query": [{ "key": "limit", "value": "6" }, { "key": "page", "value": "1" }, { "key": "sort", "value": "newest" }] }
           }
         },
         {
-          "name": "3_02_Create_Product",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_product_id', j.data.id);"] } }],
+          "name": "3_02_Admin_Create_Product",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const j = pm.response.json();", "pm.collectionVariables.set('created_product_id', j.data.id);", "pm.environment.set('created_product_id', j.data.id);"] } }],
           "request": {
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"brand_id\": 1,\n  \"name\": \"Ghe Thu Gian Postman Test\",\n  \"sku\": \"POSTMAN-GHE-01\",\n  \"price\": 3200000,\n  \"sale_price\": 2790000,\n  \"stock\": 10,\n  \"short_description\": \"San pham test CRUD tu Postman\",\n  \"is_featured\": false,\n  \"is_active\": true\n}", "options": { "raw": { "language": "json" } } },
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/products",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "products"]
-            }
+            "url": { "raw": "{{base_url}}/admin/products", "host": ["{{base_url}}"], "path": ["admin", "products"] }
           }
         },
         {
-          "name": "3_03_Update_Product",
+          "name": "3_03_Admin_Update_Product",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ghe Thu Gian Postman Updated\",\n  \"slug\": \"ghe-thu-gian-postman-test\",\n  \"price\": 3500000,\n  \"sale_price\": 2990000,\n  \"stock\": 15\n}", "options": { "raw": { "language": "json" } } },
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/products/{{created_product_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "products", "{{created_product_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}"] }
           }
         },
         {
-          "name": "3_04_Soft_Delete_Product",
+          "name": "3_04_Admin_Soft_Delete_Product",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/products/{{created_product_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "products", "{{created_product_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}"] }
           }
         },
         {
-          "name": "3_05_Trash_Products",
+          "name": "3_05_Admin_Trashed_Products",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has deleted_at', () => pm.expect(pm.response.json().data[0].deleted_at).to.be.a('string'));"] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/products/trash",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "products", "trash"]
-            }
+            "url": { "raw": "{{base_url}}/admin/products/trashed", "host": ["{{base_url}}"], "path": ["admin", "products", "trashed"] }
           }
         },
         {
-          "name": "3_06_Restore_Product",
+          "name": "3_06_Admin_Restore_Product",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/products/{{created_product_id}}/restore",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "products", "{{created_product_id}}", "restore"]
-            }
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}/restore", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}", "restore"] }
           }
         },
         {
-          "name": "3_07_Soft_Delete_Again",
+          "name": "3_07_Admin_Soft_Delete_Again",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/products/{{created_product_id}}",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "products", "{{created_product_id}}"]
-            }
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}"] }
           }
         },
         {
-          "name": "3_08_Force_Delete_Product",
+          "name": "3_08_Admin_Force_Delete_Product",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "http://127.0.0.1:8088/api/products/{{created_product_id}}/force",
-              "protocol": "http",
-              "host": ["127", "0", "0", "1"],
-              "port": "8088",
-              "path": ["api", "products", "{{created_product_id}}", "force"]
-            }
+            "url": { "raw": "{{base_url}}/admin/products/{{created_product_id}}/force", "host": ["{{base_url}}"], "path": ["admin", "products", "{{created_product_id}}", "force"] }
           }
         }
       ]

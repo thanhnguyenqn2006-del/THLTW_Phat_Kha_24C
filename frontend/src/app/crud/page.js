@@ -2,15 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { apiFetch, formatCurrency, formatDate } from "@/lib/api";
+import { apiFetch, formatCurrency, formatDate, getAdminToken, setAdminToken } from "@/lib/api";
 
 const TABS = [
-  { key: "categories", label: "1. Danh mục (Categories)", endpoint: "/categories" },
-  { key: "brands", label: "2. Thương hiệu (Brands)", endpoint: "/brands" },
-  { key: "products", label: "3. Sản phẩm (Products)", endpoint: "/products" },
+  { key: "categories", label: "1. Danh mục (Categories)", endpoint: "/admin/categories" },
+  { key: "brands", label: "2. Thương hiệu (Brands)", endpoint: "/admin/brands" },
+  { key: "products", label: "3. Sản phẩm (Products)", endpoint: "/admin/products" },
 ];
 
 export default function BasicCrudPage() {
+  const [admin, setAdmin] = useState(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [loginForm, setLoginForm] = useState({ username: "", password: "" });
+  const [loggingIn, setLoggingIn] = useState(false);
+
   const [activeTab, setActiveTab] = useState("categories");
   const [viewMode, setViewMode] = useState("active");
   const [rows, setRows] = useState([]);
@@ -38,22 +43,55 @@ export default function BasicCrudPage() {
   }, []);
 
   const loadLookups = useCallback(() => {
-    apiFetch("/categories/all?all_status=1")
+    if (!admin) return;
+    apiFetch("/admin/categories/all?all_status=1", { useAdmin: true })
       .then((res) => setCategoriesAll(res.data || []))
       .catch(() => {});
-    apiFetch("/brands/all?all_status=1")
+    apiFetch("/admin/brands/all?all_status=1", { useAdmin: true })
       .then((res) => setBrandsAll(res.data || []))
       .catch(() => {});
-  }, []);
+  }, [admin]);
 
   useEffect(() => {
     let active = true;
-    apiFetch("/categories/all?all_status=1")
+    const token = getAdminToken();
+    if (!token) {
+      Promise.resolve().then(() => {
+        if (active) setCheckingAuth(false);
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    apiFetch("/admin/me", { useAdmin: true })
+      .then((res) => {
+        if (!active) return;
+        setAdmin(res.data || null);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAdminToken(null);
+        setAdmin(null);
+      })
+      .finally(() => {
+        if (active) setCheckingAuth(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!admin) return;
+    let active = true;
+    apiFetch("/admin/categories/all?all_status=1", { useAdmin: true })
       .then((res) => {
         if (active) setCategoriesAll(res.data || []);
       })
       .catch(() => {});
-    apiFetch("/brands/all?all_status=1")
+    apiFetch("/admin/brands/all?all_status=1", { useAdmin: true })
       .then((res) => {
         if (active) setBrandsAll(res.data || []);
       })
@@ -61,7 +99,7 @@ export default function BasicCrudPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [admin]);
 
   const fieldsByTab = useMemo(
     () => ({
@@ -178,9 +216,10 @@ export default function BasicCrudPage() {
   );
 
   const reloadRows = useCallback(async () => {
+    if (!admin) return;
     setLoading(true);
     try {
-      const res = await apiFetch(`${listEndpoint}?${buildQuery()}`);
+      const res = await apiFetch(`${listEndpoint}?${buildQuery()}`, { useAdmin: true });
       const items = res.data || [];
       if (items.length === 0 && page > 1) {
         setPage((p) => Math.max(1, p - 1));
@@ -189,15 +228,20 @@ export default function BasicCrudPage() {
       setRows(items);
       setMeta(res.meta || { current_page: 1, last_page: 1, total: 0 });
     } catch (err) {
+      if (err.status === 401) {
+        setAdminToken(null);
+        setAdmin(null);
+      }
       showNotice(err.message, "error");
     } finally {
       setLoading(false);
     }
-  }, [listEndpoint, buildQuery, page, showNotice]);
+  }, [admin, listEndpoint, buildQuery, page, showNotice]);
 
   useEffect(() => {
+    if (!admin) return;
     let active = true;
-    apiFetch(`${listEndpoint}?${buildQuery()}`)
+    apiFetch(`${listEndpoint}?${buildQuery()}`, { useAdmin: true })
       .then((res) => {
         if (!active) return;
         setRows(res.data || []);
@@ -206,13 +250,49 @@ export default function BasicCrudPage() {
       })
       .catch((err) => {
         if (!active) return;
+        if (err.status === 401) {
+          setAdminToken(null);
+          setAdmin(null);
+        }
         showNotice(err.message, "error");
         setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [listEndpoint, buildQuery, showNotice]);
+  }, [admin, listEndpoint, buildQuery, showNotice]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoggingIn(true);
+    try {
+      const res = await apiFetch("/admin/login", {
+        method: "POST",
+        body: loginForm,
+      });
+      setAdminToken(res.token);
+      setAdmin(res.admin);
+      setLoginForm({ username: "", password: "" });
+      showNotice(res.message || "Đăng nhập quản trị thành công.");
+    } catch (err) {
+      showNotice(err.message, "error");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await apiFetch("/admin/logout", { method: "POST", useAdmin: true });
+    } catch {
+      // ignore
+    }
+    setAdminToken(null);
+    setAdmin(null);
+    setRows([]);
+    setEditing(null);
+    showNotice("Đã đăng xuất tài khoản quản trị.");
+  };
 
   const initForm = (item = null) => {
     const fields = fieldsByTab[activeTab];
@@ -247,10 +327,10 @@ export default function BasicCrudPage() {
 
     try {
       if (editing === "new") {
-        await apiFetch(currentTab.endpoint, { method: "POST", body: payload });
+        await apiFetch(currentTab.endpoint, { method: "POST", body: payload, useAdmin: true });
         showNotice(`Đã thêm mới vào ${currentTab.label}`);
       } else {
-        await apiFetch(`${currentTab.endpoint}/${editing.id}`, { method: "PUT", body: payload });
+        await apiFetch(`${currentTab.endpoint}/${editing.id}`, { method: "PUT", body: payload, useAdmin: true });
         showNotice(`Đã cập nhật bản ghi #${editing.id}`);
       }
       setEditing(null);
@@ -264,7 +344,7 @@ export default function BasicCrudPage() {
   const handleDelete = async (row) => {
     if (!window.confirm(`Chuyển #${row.id} (${row.name}) vào thùng rác (xóa mềm)?`)) return;
     try {
-      const res = await apiFetch(`${currentTab.endpoint}/${row.id}`, { method: "DELETE" });
+      const res = await apiFetch(`${currentTab.endpoint}/${row.id}`, { method: "DELETE", useAdmin: true });
       showNotice(res.message || `Đã xóa mềm #${row.id}`);
       loadLookups();
       await reloadRows();
@@ -275,7 +355,7 @@ export default function BasicCrudPage() {
 
   const handleRestore = async (row) => {
     try {
-      const res = await apiFetch(`${currentTab.endpoint}/${row.id}/restore`, { method: "POST" });
+      const res = await apiFetch(`${currentTab.endpoint}/${row.id}/restore`, { method: "PATCH", useAdmin: true });
       showNotice(res.message || `Đã khôi phục #${row.id}`);
       loadLookups();
       await reloadRows();
@@ -287,7 +367,7 @@ export default function BasicCrudPage() {
   const handleForceDelete = async (row) => {
     if (!window.confirm(`XÓA VĨNH VIỄN #${row.id} (${row.name}) khỏi cơ sở dữ liệu? Không thể hoàn tác!`)) return;
     try {
-      const res = await apiFetch(`${currentTab.endpoint}/${row.id}/force`, { method: "DELETE" });
+      const res = await apiFetch(`${currentTab.endpoint}/${row.id}/force`, { method: "DELETE", useAdmin: true });
       showNotice(res.message || `Đã xóa vĩnh viễn #${row.id}`);
       loadLookups();
       await reloadRows();
@@ -301,17 +381,77 @@ export default function BasicCrudPage() {
     ? [...columnsByTab[activeTab], { key: "deleted_at", label: "Ngày xóa", render: (r) => formatDate(r.deleted_at) }]
     : columnsByTab[activeTab];
 
+  if (checkingAuth) {
+    return (
+      <div className="container section">
+        <p>Đang kiểm tra phiên đăng nhập quản trị...</p>
+      </div>
+    );
+  }
+
+  if (!admin) {
+    return (
+      <div className="container section" style={{ maxWidth: 460 }}>
+        {notice && (
+          <div
+            className="card"
+            style={{
+              padding: "12px 16px",
+              marginBottom: 14,
+              borderColor: notice.type === "error" ? "#dc2626" : "#16a34a",
+              background: notice.type === "error" ? "#fef2f2" : "#f0fdf4",
+              color: notice.type === "error" ? "#991b1b" : "#166534",
+              fontWeight: 600,
+            }}
+          >
+            {notice.message}
+          </div>
+        )}
+        <form onSubmit={handleLogin} className="card" style={{ padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700 }}>Đăng nhập Quản trị (Sanctum Token)</h1>
+          <p style={{ fontSize: 13, color: "var(--muted)" }}>
+            Các API quản trị <code>/api/admin/*</code> yêu cầu Bearer Token của tài khoản Admin.
+          </p>
+          <input
+            className="input"
+            required
+            placeholder="Tên đăng nhập (vd: admin)"
+            value={loginForm.username}
+            onChange={(e) => setLoginForm((p) => ({ ...p, username: e.target.value }))}
+          />
+          <input
+            className="input"
+            type="password"
+            required
+            placeholder="Mật khẩu"
+            value={loginForm.password}
+            onChange={(e) => setLoginForm((p) => ({ ...p, password: e.target.value }))}
+          />
+          <button type="submit" className="btn btn-primary" disabled={loggingIn}>
+            {loggingIn ? "Đang đăng nhập..." : "Đăng nhập quản trị"}
+          </button>
+          <p style={{ fontSize: 12, color: "var(--muted)" }}>
+            Tài khoản mẫu: <code>admin</code> / <code>123456</code>
+          </p>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="container section" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div className="section-header" style={{ flexWrap: "wrap", gap: 12 }}>
         <div>
           <h1 style={{ fontSize: 26, fontWeight: 700 }}>Quản lý CRUD 3 bảng cơ bản</h1>
           <p style={{ color: "var(--muted)", fontSize: 14 }}>
-            Categories · Brands · Products — Soft Delete, Thùng rác, Khôi phục &amp; Xóa vĩnh viễn
+            Xin chào <strong>{admin.full_name}</strong> ({admin.role}) · Categories · Brands · Products
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Link href="/products" className="btn btn-outline btn-sm">Xem danh sách SP</Link>
+          <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
+            Đăng xuất
+          </button>
           <button
             type="button"
             className={`btn btn-sm ${viewMode === "trash" ? "btn-primary" : "btn-outline"}`}
