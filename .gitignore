@@ -6,6 +6,7 @@
 /node_modules
 /.postman
 /postman
+/docs/*.environment.yaml
 
 # === Backend (Laravel) ===
 .phpactor.json
