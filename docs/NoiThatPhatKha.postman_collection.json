@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7c2e190-5b8d-4b23-9e6a-040906000007",
     "name": "PhatKha_CRUD_Auth_Sanctum_API",
-    "description": "Bo test Postman hoan chinh (Phan 2 + Phan 3): Sanctum Member/Admin Auth, Sua thong tin ca nhan, OTP doi mat khau qua email, Middleware user.type, va CRUD/SoftDelete/Trash/Restore/ForceDelete (/api/admin/*). Co the bam Run Collection tu dau den cuoi.",
+    "description": "Bo test Postman day du Phan 2 + Phan 3: User/Member Auth (Dang ky, Validation 422, Dang nhap, Sua profile, OTP doi mat khau, Logout), Admin Auth (Login, Me, Dashboard, Doi mat khau, Tao Editor, Phan quyen role, Logout), va CRUD/SoftDelete/Trash/Restore/ForceDelete (/api/admin/*). Ho tro bam Run Collection tu dau den cuoi.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,6 +10,8 @@
     { "key": "member_token", "value": "", "type": "string" },
     { "key": "admin_token", "value": "", "type": "string" },
     { "key": "editor_token", "value": "", "type": "string" },
+    { "key": "registered_member_email", "value": "", "type": "string" },
+    { "key": "editor_username", "value": "", "type": "string" },
     { "key": "created_category_id", "value": "", "type": "string" },
     { "key": "created_brand_id", "value": "", "type": "string" },
     { "key": "created_product_id", "value": "", "type": "string" }
@@ -29,7 +31,8 @@
                   "pm.test('201 Created', () => pm.response.to.have.status(201));",
                   "const res = pm.response.json();",
                   "pm.test('Has Bearer token', () => pm.expect(res.token).to.be.a('string'));",
-                  "if (res.token) { pm.collectionVariables.set('member_token', res.token); pm.environment.set('member_token', res.token); }"
+                  "if (res.token) { pm.collectionVariables.set('member_token', res.token); pm.environment.set('member_token', res.token); }",
+                  "if (res.member?.email) { pm.collectionVariables.set('registered_member_email', res.member.email); pm.environment.set('registered_member_email', res.member.email); }"
                 ]
               }
             }
@@ -40,6 +43,56 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"full_name\": \"Nguyen Van Postman\",\n  \"email\": \"postman.member.{{$timestamp}}@example.com\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"phone\": \"0909123456\",\n  \"address\": \"TP.HCM\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "Member_01b_Register_Duplicate_Email_422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Duplicate Email', () => pm.response.to.have.status(422));",
+                  "pm.test('Has errors.email', () => pm.expect(pm.response.json().errors).to.have.property('email'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Nguyen Van Trung\",\n  \"email\": \"{{registered_member_email}}\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "Member_01c_Register_Password_Mismatch_422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Password Mismatch', () => pm.response.to.have.status(422));",
+                  "pm.test('Has errors.password', () => pm.expect(pm.response.json().errors).to.have.property('password'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Nguyen Van Sai MK\",\n  \"email\": \"mismatch.{{$timestamp}}@example.com\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"654321\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] }
@@ -86,7 +139,17 @@
           }
         },
         {
-          "name": "Member_04_Me",
+          "name": "Member_04_Me_No_Token_401",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Member_05_Me",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
@@ -96,8 +159,19 @@
           }
         },
         {
-          "name": "Member_05_Update_Profile",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "name": "Member_06_Update_Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Updated phone', () => pm.expect(pm.response.json().member.phone).to.eql('0909123456'));"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "PUT",
@@ -111,7 +185,22 @@
           }
         },
         {
-          "name": "Member_06_Send_Password_OTP",
+          "name": "Member_07_Update_Profile_Alias",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Nguyen Van An\",\n  \"phone\": \"0909123456\",\n  \"address\": \"Quan 3, TP.HCM\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/profile", "host": ["{{base_url}}"], "path": ["auth", "profile"] }
+          }
+        },
+        {
+          "name": "Member_08_Send_Password_OTP",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
@@ -126,7 +215,7 @@
           }
         },
         {
-          "name": "Member_07_Change_Password_Wrong_OTP_422",
+          "name": "Member_09_Change_Password_Wrong_OTP_422",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Invalid OTP', () => pm.response.to.have.status(422));"] } }],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
@@ -142,33 +231,13 @@
           }
         },
         {
-          "name": "Member_08_Call_Admin_With_Member_Token_403",
+          "name": "Member_10_Call_Admin_Me_Forbidden_403",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
-          }
-        },
-        {
-          "name": "Member_09_Logout",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
-          "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
-            "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": { "raw": "{{base_url}}/auth/logout", "host": ["{{base_url}}"], "path": ["auth", "logout"] }
-          }
-        },
-        {
-          "name": "Member_10_Me_After_Logout_401",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"] } }],
-          "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
+            "url": { "raw": "{{base_url}}/admin/me", "host": ["{{base_url}}"], "path": ["admin", "me"] }
           }
         }
       ]
@@ -204,7 +273,31 @@
           }
         },
         {
-          "name": "Admin_02_Me",
+          "name": "Admin_01b_Login_With_Member_Email_401",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"an.nguyen@example.com\",\n  \"password\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/admin/login", "host": ["{{base_url}}"], "path": ["admin", "login"] }
+          }
+        },
+        {
+          "name": "Admin_02_Me_No_Token_401",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/me", "host": ["{{base_url}}"], "path": ["admin", "me"] }
+          }
+        },
+        {
+          "name": "Admin_03_Me",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
@@ -214,7 +307,7 @@
           }
         },
         {
-          "name": "Admin_03_Dashboard",
+          "name": "Admin_04_Dashboard",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
@@ -224,7 +317,22 @@
           }
         },
         {
-          "name": "Admin_04_Change_Password",
+          "name": "Admin_05_Change_Password_Wrong_422",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('422 Wrong Current Password', () => pm.response.to.have.status(422));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"sai-mat-khau\",\n  \"password\": \"654321\",\n  \"password_confirmation\": \"654321\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/admin/password", "host": ["{{base_url}}"], "path": ["admin", "password"] }
+          }
+        },
+        {
+          "name": "Admin_05b_Change_Password",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
@@ -239,7 +347,7 @@
           }
         },
         {
-          "name": "Admin_05_Register_Editor",
+          "name": "Admin_06_Register_Editor",
           "event": [
             {
               "listen": "test",
@@ -248,7 +356,8 @@
                 "exec": [
                   "pm.test('201 Created', () => pm.response.to.have.status(201));",
                   "const j = pm.response.json();",
-                  "pm.collectionVariables.set('editor_username', j.data.username);"
+                  "pm.collectionVariables.set('editor_username', j.data.username);",
+                  "pm.environment.set('editor_username', j.data.username);"
                 ]
               }
             }
@@ -266,7 +375,33 @@
           }
         },
         {
-          "name": "Admin_06_Login_As_Editor",
+          "name": "Admin_06b_Register_Duplicate_Username_422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Duplicate Username', () => pm.response.to.have.status(422));",
+                  "pm.test('Has errors.username', () => pm.expect(pm.response.json().errors).to.have.property('username'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{editor_username}}\",\n  \"full_name\": \"Bien tap Trung\",\n  \"password\": \"123456\",\n  \"password_confirmation\": \"123456\",\n  \"role\": \"editor\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/admin/register", "host": ["{{base_url}}"], "path": ["admin", "register"] }
+          }
+        },
+        {
+          "name": "Admin_07_Login_As_Editor",
           "event": [
             {
               "listen": "test",
@@ -275,7 +410,7 @@
                 "exec": [
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
-                  "if (res.token) { pm.collectionVariables.set('editor_token', res.token); }"
+                  "if (res.token) { pm.collectionVariables.set('editor_token', res.token); pm.environment.set('editor_token', res.token); }"
                 ]
               }
             }
@@ -292,7 +427,7 @@
           }
         },
         {
-          "name": "Admin_07_Editor_Register_Forbidden_403",
+          "name": "Admin_07b_Editor_Register_Forbidden_403",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden for role=editor', () => pm.response.to.have.status(403));"] } }],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{editor_token}}", "type": "string" }] },
@@ -330,6 +465,27 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
+          }
+        },
+        {
+          "name": "1_00c_Admin_List_With_Member_Token_403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin", "categories"] }
+          }
+        },
+        {
+          "name": "1_00d_Admin_Update_With_Member_Token_403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Khong co quyen\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/admin/categories/1", "host": ["{{base_url}}"], "path": ["admin", "categories", "1"] }
           }
         },
         {
@@ -634,22 +790,43 @@
       ]
     },
     {
-      "name": "4_Admin_Logout_Check",
-      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+      "name": "4_Logout_Verify",
       "item": [
         {
-          "name": "Admin_08_Logout",
+          "name": "Logout_01_Member",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
           "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/logout", "host": ["{{base_url}}"], "path": ["auth", "logout"] }
+          }
+        },
+        {
+          "name": "Logout_02_Member_Me_After_Logout_401",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{member_token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Logout_03_Admin",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": { "raw": "{{base_url}}/admin/logout", "host": ["{{base_url}}"], "path": ["admin", "logout"] }
           }
         },
         {
-          "name": "Admin_09_Me_After_Logout_401",
+          "name": "Logout_04_Admin_Me_After_Logout_401",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthenticated', () => pm.response.to.have.status(401));"] } }],
           "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": { "raw": "{{base_url}}/admin/me", "host": ["{{base_url}}"], "path": ["admin", "me"] }
