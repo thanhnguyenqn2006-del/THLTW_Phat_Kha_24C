@@ -75,9 +75,9 @@ class ProductController extends Controller
     /**
      * Display the specified active product by ID or slug.
      */
-    public function show(string $idOrSlug): ProductResource|JsonResponse
+    public function show(Request $request, string $idOrSlug): ProductResource|JsonResponse
     {
-        $query = $this->detailQuery();
+        $query = $this->detailQuery($request->boolean('all_status'));
         $product = ctype_digit($idOrSlug)
             ? $query->where('id', (int) $idOrSlug)->first()
             : $query->where('slug', $idOrSlug)->first();
@@ -107,9 +107,9 @@ class ProductController extends Controller
     /**
      * Display the specified active product by slug.
      */
-    public function showBySlug(string $slug): ProductResource|JsonResponse
+    public function showBySlug(Request $request, string $slug): ProductResource|JsonResponse
     {
-        $product = $this->detailQuery()->where('slug', $slug)->first();
+        $product = $this->detailQuery($request->boolean('all_status'))->where('slug', $slug)->first();
 
         if ($product === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm.'], 404);
@@ -122,15 +122,21 @@ class ProductController extends Controller
     /**
      * Update the specified product.
      */
-    public function update(ProductRequest $request, int $id): ProductResource|JsonResponse
+    public function update(ProductRequest $request, string $id): ProductResource|JsonResponse
     {
-        $product = Product::find($id);
+        $product = ctype_digit($id) ? Product::find((int) $id) : null;
         if ($product === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm.'], 404);
         }
 
         $data = $request->validated();
         unset($data['variants']);
+        if (array_key_exists('stock', $data) && $data['stock'] === null) {
+            $data['stock'] = 0;
+        }
+        if (array_key_exists('sold_count', $data) && $data['sold_count'] === null) {
+            $data['sold_count'] = 0;
+        }
 
         $product->update($data);
 
@@ -141,14 +147,14 @@ class ProductController extends Controller
     /**
      * Soft delete the specified product (when not referenced in orders).
      */
-    public function destroy(int $id): JsonResponse
+    public function destroy(string $id): JsonResponse
     {
-        $product = Product::find($id);
+        $product = ctype_digit($id) ? Product::find((int) $id) : null;
         if ($product === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm.'], 404);
         }
 
-        if (Schema::hasTable('order_items') && DB::table('order_items')->where('product_id', $id)->exists()) {
+        if ($this->hasOrderItems($product->id)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Không thể xóa sản phẩm đã có trong đơn hàng.',
@@ -167,7 +173,10 @@ class ProductController extends Controller
     {
         $perPage = max(1, min(100, (int) $request->query('per_page', $request->query('limit', 12))));
         $query = Product::onlyTrashed()
-            ->with(['category', 'brand'])
+            ->with([
+                'category' => fn ($q) => $q->withTrashed(),
+                'brand' => fn ($q) => $q->withTrashed(),
+            ])
             ->orderByDesc('deleted_at');
 
         if ($keyword = trim((string) $request->query('keyword', $request->query('search', $request->query('q', ''))))) {
@@ -185,9 +194,9 @@ class ProductController extends Controller
     /**
      * Restore a soft-deleted product from trash.
      */
-    public function restore(int $id): ProductResource|JsonResponse
+    public function restore(string $id): ProductResource|JsonResponse
     {
-        $product = Product::onlyTrashed()->find($id);
+        $product = ctype_digit($id) ? Product::onlyTrashed()->find((int) $id) : null;
         if ($product === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm trong thùng rác.'], 404);
         }
@@ -201,14 +210,14 @@ class ProductController extends Controller
     /**
      * Permanently delete a product from trash.
      */
-    public function forceDelete(int $id): JsonResponse
+    public function forceDelete(string $id): JsonResponse
     {
-        $product = Product::onlyTrashed()->find($id);
+        $product = ctype_digit($id) ? Product::onlyTrashed()->find((int) $id) : null;
         if ($product === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy sản phẩm trong thùng rác.'], 404);
         }
 
-        if (Schema::hasTable('order_items') && DB::table('order_items')->where('product_id', $id)->exists()) {
+        if ($this->hasOrderItems($product->id)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Không thể xóa vĩnh viễn sản phẩm đã có trong đơn hàng.',
@@ -220,10 +229,16 @@ class ProductController extends Controller
         return response()->json(['success' => true, 'message' => 'Đã xóa vĩnh viễn sản phẩm.']);
     }
 
-    private function detailQuery(): Builder
+    private function hasOrderItems(int $productId): bool
+    {
+        return Schema::hasTable('order_items')
+            && DB::table('order_items')->where('product_id', $productId)->exists();
+    }
+
+    private function detailQuery(bool $allStatus = false): Builder
     {
         return Product::query()
-            ->active()
+            ->when(!$allStatus, fn (Builder $q) => $q->active())
             ->with([
                 'category',
                 'brand',

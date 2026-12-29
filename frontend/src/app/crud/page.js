@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { apiFetch, formatCurrency, formatDate } from "@/lib/api";
 
@@ -24,14 +24,17 @@ export default function BasicCrudPage() {
   const [form, setForm] = useState({});
   const [notice, setNotice] = useState(null);
 
+  const noticeTimerRef = useRef(null);
+
   const currentTab = useMemo(
     () => TABS.find((t) => t.key === activeTab) || TABS[0],
     [activeTab]
   );
 
   const showNotice = useCallback((message, type = "success") => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     setNotice({ message, type });
-    setTimeout(() => setNotice(null), 3500);
+    noticeTimerRef.current = setTimeout(() => setNotice(null), type === "error" ? 5000 : 3500);
   }, []);
 
   const loadLookups = useCallback(() => {
@@ -71,7 +74,9 @@ export default function BasicCrudPage() {
           type: "select",
           options: [
             { value: "", label: "-- Không có (Danh mục gốc) --" },
-            ...categoriesAll.map((c) => ({ value: String(c.id), label: c.name })),
+            ...categoriesAll
+              .filter((c) => editing === "new" || c.id !== editing?.id)
+              .map((c) => ({ value: String(c.id), label: c.name })),
           ],
         },
         { name: "sort_order", label: "Thứ tự", type: "number", default: 0 },
@@ -117,7 +122,7 @@ export default function BasicCrudPage() {
         { name: "is_active", label: "Hiển thị", type: "boolean", default: true },
       ],
     }),
-    [categoriesAll, brandsAll]
+    [categoriesAll, brandsAll, editing]
   );
 
   const columnsByTab = useMemo(
@@ -127,6 +132,7 @@ export default function BasicCrudPage() {
         { key: "name", label: "Tên danh mục" },
         { key: "slug", label: "Slug" },
         { key: "parent", label: "Danh mục cha", render: (r) => r.parent?.name || "—" },
+        { key: "products_count", label: "Số SP", render: (r) => r.products_count ?? 0 },
         { key: "sort_order", label: "Thứ tự" },
         { key: "is_active", label: "Trạng thái", render: (r) => (r.is_active ? "Hiển thị" : "Ẩn") },
       ],
@@ -175,14 +181,19 @@ export default function BasicCrudPage() {
     setLoading(true);
     try {
       const res = await apiFetch(`${listEndpoint}?${buildQuery()}`);
-      setRows(res.data || []);
+      const items = res.data || [];
+      if (items.length === 0 && page > 1) {
+        setPage((p) => Math.max(1, p - 1));
+        return;
+      }
+      setRows(items);
       setMeta(res.meta || { current_page: 1, last_page: 1, total: 0 });
     } catch (err) {
       showNotice(err.message, "error");
     } finally {
       setLoading(false);
     }
-  }, [listEndpoint, buildQuery, showNotice]);
+  }, [listEndpoint, buildQuery, page, showNotice]);
 
   useEffect(() => {
     let active = true;
@@ -223,7 +234,9 @@ export default function BasicCrudPage() {
     const payload = {};
     fields.forEach((f) => {
       const val = form[f.name];
-      if (f.type === "number" || f.name === "parent_id" || f.name === "category_id" || f.name === "brand_id") {
+      if (f.name === "sort_order" || f.name === "stock") {
+        payload[f.name] = val === "" || val === null ? 0 : Number(val);
+      } else if (f.type === "number" || f.name === "parent_id" || f.name === "category_id" || f.name === "brand_id") {
         payload[f.name] = val === "" || val === null ? null : Number(val);
       } else if (f.type === "boolean") {
         payload[f.name] = Boolean(val);

@@ -37,8 +37,13 @@ class ProductRequest extends FormRequest
         $isCreate = $this->isMethod('post');
 
         return [
-            'category_id' => [$isCreate ? 'required' : 'sometimes', 'required', 'integer', 'exists:categories,id'],
-            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'category_id' => [
+                $isCreate ? 'required' : 'sometimes',
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->whereNull('deleted_at'),
+            ],
+            'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->whereNull('deleted_at')],
             'name' => [$isCreate ? 'required' : 'sometimes', 'required', 'string', 'max:255'],
             'slug' => [
                 $isCreate ? 'required' : 'sometimes',
@@ -53,8 +58,8 @@ class ProductRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'price' => [$isCreate ? 'required' : 'sometimes', 'required', 'numeric', 'min:0'],
             'sale_price' => ['nullable', 'numeric', 'min:0'],
-            'stock' => ['sometimes', 'integer', 'min:0'],
-            'sold_count' => ['sometimes', 'integer', 'min:0'],
+            'stock' => ['nullable', 'integer', 'min:0'],
+            'sold_count' => ['nullable', 'integer', 'min:0'],
             'is_featured' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
             'variants' => ['nullable', 'array'],

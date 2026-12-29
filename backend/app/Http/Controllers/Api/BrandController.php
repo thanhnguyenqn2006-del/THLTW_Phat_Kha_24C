@@ -56,9 +56,9 @@ class BrandController extends Controller
     /**
      * Display the specified brand by ID or slug.
      */
-    public function show(string $idOrSlug): BrandResource|JsonResponse
+    public function show(Request $request, string $idOrSlug): BrandResource|JsonResponse
     {
-        $query = $this->detailQuery();
+        $query = $this->detailQuery($request->boolean('all_status'));
         $brand = ctype_digit($idOrSlug)
             ? $query->where('id', (int) $idOrSlug)->first()
             : $query->where('slug', $idOrSlug)->first();
@@ -74,9 +74,9 @@ class BrandController extends Controller
     /**
      * Display the specified active brand by slug.
      */
-    public function showBySlug(string $slug): BrandResource|JsonResponse
+    public function showBySlug(Request $request, string $slug): BrandResource|JsonResponse
     {
-        $brand = $this->detailQuery()->where('slug', $slug)->first();
+        $brand = $this->detailQuery($request->boolean('all_status'))->where('slug', $slug)->first();
 
         if ($brand === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu.'], 404);
@@ -89,9 +89,9 @@ class BrandController extends Controller
     /**
      * Update the specified brand.
      */
-    public function update(BrandRequest $request, int $id): BrandResource|JsonResponse
+    public function update(BrandRequest $request, string $id): BrandResource|JsonResponse
     {
-        $brand = Brand::find($id);
+        $brand = ctype_digit($id) ? Brand::find((int) $id) : null;
         if ($brand === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu.'], 404);
         }
@@ -105,9 +105,9 @@ class BrandController extends Controller
     /**
      * Soft delete the specified brand (only when it has no linked products).
      */
-    public function destroy(int $id): JsonResponse
+    public function destroy(string $id): JsonResponse
     {
-        $brand = Brand::withCount('products')->find($id);
+        $brand = ctype_digit($id) ? Brand::withCount('products')->find((int) $id) : null;
         if ($brand === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu.'], 404);
         }
@@ -131,7 +131,7 @@ class BrandController extends Controller
     {
         $perPage = max(1, min(100, (int) $request->query('per_page', $request->query('limit', 12))));
         $query = Brand::onlyTrashed()
-            ->withCount('products')
+            ->withCount(['products' => fn (Builder $q) => $q->withTrashed()])
             ->orderByDesc('deleted_at');
 
         if ($keyword = trim((string) $request->query('keyword', $request->query('search', '')))) {
@@ -148,9 +148,9 @@ class BrandController extends Controller
     /**
      * Restore a soft-deleted brand from trash.
      */
-    public function restore(int $id): BrandResource|JsonResponse
+    public function restore(string $id): BrandResource|JsonResponse
     {
-        $brand = Brand::onlyTrashed()->find($id);
+        $brand = ctype_digit($id) ? Brand::onlyTrashed()->find((int) $id) : null;
         if ($brand === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu trong thùng rác.'], 404);
         }
@@ -164,9 +164,14 @@ class BrandController extends Controller
     /**
      * Permanently delete a brand from trash.
      */
-    public function forceDelete(int $id): JsonResponse
+    public function forceDelete(string $id): JsonResponse
     {
-        $brand = Brand::onlyTrashed()->withCount('products')->find($id);
+        $brand = ctype_digit($id)
+            ? Brand::onlyTrashed()
+                ->withCount(['products' => fn (Builder $q) => $q->withTrashed()])
+                ->find((int) $id)
+            : null;
+
         if ($brand === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy thương hiệu trong thùng rác.'], 404);
         }
@@ -174,7 +179,7 @@ class BrandController extends Controller
         if ($brand->products_count > 0) {
             return response()->json([
                 'success' => false,
-                'message' => 'Không thể xóa vĩnh viễn thương hiệu đang có sản phẩm liên kết.',
+                'message' => 'Không thể xóa vĩnh viễn thương hiệu đang có sản phẩm liên kết (kể cả trong thùng rác).',
             ], 422);
         }
 
@@ -207,10 +212,10 @@ class BrandController extends Controller
         return $query;
     }
 
-    private function detailQuery(): Builder
+    private function detailQuery(bool $allStatus = false): Builder
     {
         return Brand::query()
-            ->active()
+            ->when(!$allStatus, fn (Builder $q) => $q->active())
             ->withCount(['products' => fn ($q) => $q->active()]);
     }
 }

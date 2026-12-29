@@ -64,9 +64,9 @@ class CategoryController extends Controller
     /**
      * Display the specified category by ID or slug.
      */
-    public function show(string $idOrSlug): CategoryResource|JsonResponse
+    public function show(Request $request, string $idOrSlug): CategoryResource|JsonResponse
     {
-        $query = $this->detailQuery();
+        $query = $this->detailQuery($request->boolean('all_status'));
         $category = ctype_digit($idOrSlug)
             ? $query->where('id', (int) $idOrSlug)->first()
             : $query->where('slug', $idOrSlug)->first();
@@ -82,9 +82,9 @@ class CategoryController extends Controller
     /**
      * Display the specified active category by slug.
      */
-    public function showBySlug(string $slug): CategoryResource|JsonResponse
+    public function showBySlug(Request $request, string $slug): CategoryResource|JsonResponse
     {
-        $category = $this->detailQuery()->where('slug', $slug)->first();
+        $category = $this->detailQuery($request->boolean('all_status'))->where('slug', $slug)->first();
 
         if ($category === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục.'], 404);
@@ -97,14 +97,19 @@ class CategoryController extends Controller
     /**
      * Update the specified category.
      */
-    public function update(CategoryRequest $request, int $id): CategoryResource|JsonResponse
+    public function update(CategoryRequest $request, string $id): CategoryResource|JsonResponse
     {
-        $category = Category::find($id);
+        $category = ctype_digit($id) ? Category::find((int) $id) : null;
         if ($category === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục.'], 404);
         }
 
-        $category->update($request->validated());
+        $data = $request->validated();
+        if (array_key_exists('sort_order', $data) && $data['sort_order'] === null) {
+            $data['sort_order'] = 0;
+        }
+
+        $category->update($data);
 
         return (new CategoryResource($category->fresh()))
             ->additional(['success' => true, 'message' => 'Cập nhật danh mục thành công']);
@@ -113,9 +118,9 @@ class CategoryController extends Controller
     /**
      * Soft delete the specified category (only when it has no child categories or products).
      */
-    public function destroy(int $id): JsonResponse
+    public function destroy(string $id): JsonResponse
     {
-        $category = Category::withCount(['children', 'products'])->find($id);
+        $category = ctype_digit($id) ? Category::withCount(['children', 'products'])->find((int) $id) : null;
         if ($category === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục.'], 404);
         }
@@ -140,7 +145,7 @@ class CategoryController extends Controller
         $perPage = max(1, min(100, (int) $request->query('per_page', $request->query('limit', 12))));
         $query = Category::onlyTrashed()
             ->with('parent:id,name,slug')
-            ->withCount('products')
+            ->withCount(['products' => fn (Builder $q) => $q->withTrashed()])
             ->orderByDesc('deleted_at');
 
         if ($keyword = trim((string) $request->query('keyword', $request->query('search', '')))) {
@@ -157,9 +162,9 @@ class CategoryController extends Controller
     /**
      * Restore a soft-deleted category from trash.
      */
-    public function restore(int $id): CategoryResource|JsonResponse
+    public function restore(string $id): CategoryResource|JsonResponse
     {
-        $category = Category::onlyTrashed()->find($id);
+        $category = ctype_digit($id) ? Category::onlyTrashed()->find((int) $id) : null;
         if ($category === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục trong thùng rác.'], 404);
         }
@@ -173,9 +178,17 @@ class CategoryController extends Controller
     /**
      * Permanently delete a category from trash.
      */
-    public function forceDelete(int $id): JsonResponse
+    public function forceDelete(string $id): JsonResponse
     {
-        $category = Category::onlyTrashed()->withCount(['children', 'products'])->find($id);
+        $category = ctype_digit($id)
+            ? Category::onlyTrashed()
+                ->withCount([
+                    'children' => fn (Builder $q) => $q->withTrashed(),
+                    'products' => fn (Builder $q) => $q->withTrashed(),
+                ])
+                ->find((int) $id)
+            : null;
+
         if ($category === null) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy danh mục trong thùng rác.'], 404);
         }
@@ -183,7 +196,7 @@ class CategoryController extends Controller
         if ($category->children_count > 0 || $category->products_count > 0) {
             return response()->json([
                 'success' => false,
-                'message' => 'Không thể xóa vĩnh viễn danh mục đang có danh mục con hoặc sản phẩm.',
+                'message' => 'Không thể xóa vĩnh viễn danh mục đang có danh mục con hoặc sản phẩm (kể cả trong thùng rác).',
             ], 422);
         }
 
@@ -236,10 +249,10 @@ class CategoryController extends Controller
         return $query;
     }
 
-    private function detailQuery(): Builder
+    private function detailQuery(bool $allStatus = false): Builder
     {
         return Category::query()
-            ->active()
+            ->when(!$allStatus, fn (Builder $q) => $q->active())
             ->with([
                 'parent:id,name,slug',
                 'children' => fn ($q) => $q->active()->withCount(['products' => fn ($pq) => $pq->active()]),

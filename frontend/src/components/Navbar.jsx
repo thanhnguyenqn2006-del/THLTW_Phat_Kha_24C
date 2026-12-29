@@ -70,8 +70,8 @@ export default function Navbar() {
             </Link>
           )}
 
-          <Link href="/admin" className="btn btn-outline btn-sm" title="Khu vực Quản trị">
-            Quản trị
+          <Link href="/crud" className="btn btn-outline btn-sm" title="Quản lý CRUD 3 bảng & Thùng rác">
+            Quản lý CRUD
           </Link>
 
           <button

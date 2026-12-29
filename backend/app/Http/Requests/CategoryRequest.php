@@ -37,7 +37,12 @@ class CategoryRequest extends FormRequest
         $isCreate = $this->isMethod('post');
 
         return [
-            'parent_id' => ['nullable', 'integer', 'exists:categories,id', Rule::notIn([$id])],
+            'parent_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('categories', 'id')->whereNull('deleted_at'),
+                Rule::notIn($id !== null ? [$id] : []),
+            ],
             'name' => [$isCreate ? 'required' : 'sometimes', 'required', 'string', 'max:150'],
             'slug' => [
                 $isCreate ? 'required' : 'sometimes',
@@ -48,7 +53,7 @@ class CategoryRequest extends FormRequest
             ],
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'string', 'max:255'],
-            'sort_order' => ['sometimes', 'integer', 'min:0'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_featured' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ];
