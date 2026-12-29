@@ -2,7 +2,6 @@
 
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
-import { StoreProvider } from "@/context/StoreContext";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 
@@ -18,7 +17,7 @@ function FooterSlot() {
 
 export default function AppShell({ children }) {
   return (
-    <StoreProvider>
+    <>
       <Suspense fallback={null}>
         <HeaderSlot />
       </Suspense>
@@ -26,6 +25,6 @@ export default function AppShell({ children }) {
       <Suspense fallback={null}>
         <FooterSlot />
       </Suspense>
-    </StoreProvider>
+    </>
   );
 }
